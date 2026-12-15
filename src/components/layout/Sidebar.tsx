@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Bot, ChevronUp, LogOut, Settings as SettingsIcon, User, X } from 'lucide-react'
+import { api } from '../../api'
 import { navItems } from './navItems'
 import { classNames } from '../../lib/format'
 
@@ -89,13 +90,13 @@ export default function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; 
         <div ref={footRef} className="relative px-2.5 pb-2.5 shrink-0">
           {meOpen && (
             <div className="absolute bottom-[62px] left-2.5 right-2.5 bg-white text-ink border border-hair rounded-md shadow-pop overflow-hidden z-20">
-              <button className="flex items-center gap-2 w-full px-3 py-2.5 text-sm font-semibold hover:bg-canvas">
+              <button onClick={() => { navigate('/settings'); setMeOpen(false); onClose() }} className="flex items-center gap-2 w-full px-3 py-2.5 text-sm font-semibold hover:bg-canvas">
                 <User size={15} /> My Profile
               </button>
-              <button onClick={() => { navigate('/settings'); setMeOpen(false) }} className="flex items-center gap-2 w-full px-3 py-2.5 text-sm font-semibold hover:bg-canvas border-t border-hair">
+              <button onClick={() => { navigate('/settings'); setMeOpen(false); onClose() }} className="flex items-center gap-2 w-full px-3 py-2.5 text-sm font-semibold hover:bg-canvas border-t border-hair">
                 <SettingsIcon size={15} /> Settings
               </button>
-              <button className="flex items-center gap-2 w-full px-3 py-2.5 text-sm font-semibold text-brand-red hover:bg-canvas border-t border-hair">
+              <button onClick={() => { api.logout(); setMeOpen(false); onClose(); window.location.href = '/' }} className="flex items-center gap-2 w-full px-3 py-2.5 text-sm font-semibold text-brand-red hover:bg-canvas border-t border-hair">
                 <LogOut size={15} /> Sign out
               </button>
             </div>

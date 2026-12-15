@@ -49,8 +49,14 @@ async function request(method: string, path: string, body?: unknown): Promise<an
   return r.json()
 }
 
+export function logout(): void {
+  token = null
+  try { localStorage.removeItem('cv_token') } catch { /* ignore */ }
+}
+
 export const api = {
   login,
+  logout,
   ensureAuth,
   get: (path: string) => request('GET', path),
   post: (path: string, body: unknown) => request('POST', path, body),
