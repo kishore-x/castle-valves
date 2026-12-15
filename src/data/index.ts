@@ -4,6 +4,8 @@
 // Swap this module for a real API/Supabase service without touching components.
 // ============================================================================
 
+import { api } from '../api'
+
 export type StatusTone = 'green' | 'orange' | 'red' | 'blue' | 'purple' | 'cyan' | 'grey'
 
 // ---------- KPIs ----------
@@ -20,7 +22,7 @@ export interface Kpi {
   to: string
 }
 
-export const primaryKpis: Kpi[] = [
+export let primaryKpis: Kpi[] = [
   { id: 'sales', label: 'Total Sales (MTD)', value: '₹ 2.48 Cr', delta: '+18% vs last month', deltaDir: 'up', icon: 'bar', color: 'blue', to: '/reports' },
   { id: 'target', label: 'Sales Target (MTD)', value: '₹ 3.00 Cr', sub: '83%', progress: 83, icon: 'target', color: 'green', to: '/target-management' },
   { id: 'leads', label: 'Total Leads', value: '246', delta: '+12%', deltaDir: 'up', icon: 'handshake', color: 'blue', to: '/leads' },
@@ -28,7 +30,7 @@ export const primaryKpis: Kpi[] = [
   { id: 'enquiries', label: 'Total Enquiries', value: '124', delta: '+15%', deltaDir: 'up', icon: 'mail', color: 'cyan', to: '/sales-enquiry' },
 ]
 
-export const secondaryKpis: Kpi[] = [
+export let secondaryKpis: Kpi[] = [
   { id: 'approved', label: 'Approved Business', value: '₹ 5.12 Cr', sub: '(62% of Pipeline)', icon: 'shield', color: 'green', to: '/projects?status=Approved' },
   { id: 'pending', label: 'Pending Approvals', value: '₹ 2.20 Cr', sub: '(27 Projects)', icon: 'clock', color: 'orange', to: '/consultant-approval?status=Pending' },
   { id: 'notapproved', label: 'Not Approved', value: '₹ 0.75 Cr', sub: '(9 Projects)', icon: 'x', color: 'red', to: '/projects?status=Not Approved' },
@@ -37,7 +39,7 @@ export const secondaryKpis: Kpi[] = [
 ]
 
 // ---------- Sales performance (crores) ----------
-export const salesMonthly = [
+export let salesMonthly = [
   { label: 'Apr', sales: 1.8, target: 2.0 },
   { label: 'May', sales: 2.1, target: 2.3 },
   { label: 'Jun', sales: 2.0, target: 2.2 },
@@ -47,14 +49,14 @@ export const salesMonthly = [
   { label: 'Oct', sales: 2.48, target: 3.0 },
 ]
 
-export const salesQuarterly = [
+export let salesQuarterly = [
   { label: 'Q1', sales: 5.9, target: 6.5 },
   { label: 'Q2', sales: 6.9, target: 7.8 },
   { label: 'Q3', sales: 7.2, target: 8.3 },
   { label: 'Q4', sales: 2.48, target: 3.0 },
 ]
 
-export const salesYearly = [
+export let salesYearly = [
   { label: '2022', sales: 18.2, target: 20.0 },
   { label: '2023', sales: 21.6, target: 24.0 },
   { label: '2024', sales: 24.8, target: 27.0 },
@@ -62,21 +64,21 @@ export const salesYearly = [
 ]
 
 // ---------- Customer segmentation ----------
-export const customerSegments = [
+export let customerSegments = [
   { name: 'Consultant', value: 113, pct: 35, color: '#1769D2', to: '/customers?category=Consultant' },
   { name: 'Contractor', value: 146, pct: 45, color: '#16A36A', to: '/customers?category=Contractor' },
   { name: 'Dealer', value: 65, pct: 20, color: '#F59E0B', to: '/customers?category=Dealer' },
 ]
-export const totalCustomers = 324
+export let totalCustomers = 324
 
 // ---------- Project status ----------
-export const projectStatus = [
+export let projectStatus = [
   { name: 'Approved', value: 42, pct: 36, color: '#16A36A', to: '/projects?status=Approved' },
   { name: 'Pending', value: 38, pct: 32, color: '#F59E0B', to: '/projects?status=Pending' },
   { name: 'Not Approved', value: 28, pct: 24, color: '#E24C4B', to: '/projects?status=Not Approved' },
   { name: 'Others', value: 10, pct: 8, color: '#8CA0BE', to: '/projects' },
 ]
-export const totalProjects = 118
+export let totalProjects = 118
 
 // ---------- Regional approval ----------
 export interface RegionRow {
@@ -87,7 +89,7 @@ export interface RegionRow {
   cx: number
   cy: number
 }
-export const regionalApproval: RegionRow[] = [
+export let regionalApproval: RegionRow[] = [
   { region: 'North', approved: 18, pending: 8, notApproved: 4, cx: 48, cy: 30 },
   { region: 'West', approved: 12, pending: 7, notApproved: 3, cx: 30, cy: 55 },
   { region: 'East', approved: 10, pending: 6, notApproved: 2, cx: 72, cy: 52 },
@@ -95,7 +97,7 @@ export const regionalApproval: RegionRow[] = [
 ]
 
 // ---------- Pipeline funnel ----------
-export const pipelineFunnel = [
+export let pipelineFunnel = [
   { stage: 'Leads', value: 246, color: '#1769D2', to: '/leads' },
   { stage: 'Projects', value: 168, color: '#2E8FD6', to: '/projects' },
   { stage: 'Approvals', value: 97, color: '#16A36A', to: '/consultant-approval' },
@@ -112,7 +114,7 @@ export interface Opportunity {
   status: string
   tone: StatusTone
 }
-export const topOpportunities: Opportunity[] = [
+export let topOpportunities: Opportunity[] = [
   { rank: 1, name: 'AIIMS Delhi – HVAC Project', value: '₹ 1.20 Cr', status: 'Approval Pending', tone: 'orange' },
   { rank: 2, name: 'DLF Mall – HVAC', value: '₹ 95 L', status: 'Quotation Pending', tone: 'blue' },
   { rank: 3, name: 'Tata Power – PHE', value: '₹ 80 L', status: 'On Track', tone: 'green' },
@@ -127,7 +129,7 @@ export interface AlertItem {
   text: string
   age: string
 }
-export const alerts: AlertItem[] = [
+export let alerts: AlertItem[] = [
   { id: 1, priority: 'High', text: 'ABC Hospital – PICV Approval Pending', age: '12 days' },
   { id: 2, priority: 'High', text: 'No reply from XYZ Consultants', age: '3 days' },
   { id: 3, priority: 'High', text: 'Quotation pending – ₹95 L', age: '7 days' },
@@ -145,7 +147,7 @@ export interface SalespersonPerf {
   sales: string
   target: number
 }
-export const salespersonPerf: SalespersonPerf[] = [
+export let salespersonPerf: SalespersonPerf[] = [
   { name: 'Rahul Sharma', visits: 24, enquiries: 14, quotations: 10, sales: '₹48 L', target: 96 },
   { name: 'Amit Kumar', visits: 22, enquiries: 12, quotations: 8, sales: '₹42 L', target: 84 },
   { name: 'Neha Singh', visits: 26, enquiries: 16, quotations: 11, sales: '₹46 L', target: 92 },
@@ -158,7 +160,7 @@ export interface Activity {
   text: string
   type: 'enquiry' | 'approval' | 'order' | 'followup' | 'quotation'
 }
-export const recentActivities: Activity[] = [
+export let recentActivities: Activity[] = [
   { time: '11:30 AM', text: 'New enquiry from Global HVAC', type: 'enquiry' },
   { time: '10:50 AM', text: 'Approval received – ABC Consultants', type: 'approval' },
   { time: '09:45 AM', text: 'PO received – Reliance Projects', type: 'order' },
@@ -167,7 +169,7 @@ export const recentActivities: Activity[] = [
 ]
 
 // ---------- Notifications ----------
-export const notifications = [
+export let notifications = [
   { id: 1, text: 'New enquiry from Global HVAC', time: '2 min ago', unread: true },
   { id: 2, text: 'ABC Consultants approved PICV spec', time: '40 min ago', unread: true },
   { id: 3, text: 'PO received – Reliance Projects ₹70L', time: '2 hrs ago', unread: true },
@@ -191,7 +193,7 @@ export interface Customer {
   value: string
   status: 'Active' | 'Inactive'
 }
-export const customers: Customer[] = [
+export let customers: Customer[] = [
   { id: 'C-1001', name: 'AIIMS Delhi', category: 'Consultant', city: 'Delhi', contact: 'Dr. R. Mehta', phone: '+91 98100 11223', salesperson: 'Rahul Sharma', projects: 4, value: '₹1.20 Cr', status: 'Active' },
   { id: 'C-1002', name: 'DLF Projects Ltd', category: 'Contractor', city: 'Gurugram', contact: 'S. Khanna', phone: '+91 98100 44556', salesperson: 'Amit Kumar', projects: 6, value: '₹95 L', status: 'Active' },
   { id: 'C-1003', name: 'Tata Power', category: 'Consultant', city: 'Mumbai', contact: 'V. Iyer', phone: '+91 98200 77889', salesperson: 'Neha Singh', projects: 3, value: '₹80 L', status: 'Active' },
@@ -216,7 +218,7 @@ export interface Lead {
   value: string
   followUp: string
 }
-export const leads: Lead[] = [
+export let leads: Lead[] = [
   { id: 'L-5001', name: 'Rajesh Gupta', company: 'Global HVAC', source: 'Website', assignedTo: 'Rahul Sharma', status: 'New', value: '₹35 L', followUp: '2026-12-16' },
   { id: 'L-5002', name: 'Sunita Rao', company: 'Prime Builders', source: 'Referral', assignedTo: 'Neha Singh', status: 'Contacted', value: '₹22 L', followUp: '2026-12-15' },
   { id: 'L-5003', name: 'Imran Ali', company: 'Crescent MEP', source: 'Exhibition', assignedTo: 'Amit Kumar', status: 'Qualified', value: '₹48 L', followUp: '2026-12-18' },
@@ -239,7 +241,7 @@ export interface Project {
   status: 'Approved' | 'Pending' | 'Not Approved' | 'Others'
   closure: string
 }
-export const projects: Project[] = [
+export let projects: Project[] = [
   { id: 'P-9001', name: 'AIIMS Delhi – HVAC Project', customer: 'AIIMS Delhi', type: 'HVAC', value: '₹1.20 Cr', consultant: 'ABC Consultants', salesperson: 'Rahul Sharma', stage: 'Approval', status: 'Pending', closure: '2027-02-10' },
   { id: 'P-9002', name: 'DLF Mall – HVAC', customer: 'DLF Projects Ltd', type: 'HVAC', value: '₹95 L', consultant: 'Voltas Engineering', salesperson: 'Amit Kumar', stage: 'Quotation', status: 'Pending', closure: '2027-01-25' },
   { id: 'P-9003', name: 'Tata Power – PHE', customer: 'Tata Power', type: 'PHE', value: '₹80 L', consultant: 'Tata Consulting', salesperson: 'Neha Singh', stage: 'Negotiation', status: 'Approved', closure: '2027-01-15' },
@@ -261,7 +263,7 @@ export interface Consultant {
   documents: number
   status: 'Approved' | 'Pending' | 'Rejected'
 }
-export const consultants: Consultant[] = [
+export let consultants: Consultant[] = [
   { id: 'CON-301', name: 'ABC Consultants', region: 'North', specialisation: 'HVAC', requestDate: '2026-11-28', documents: 6, status: 'Approved' },
   { id: 'CON-302', name: 'XYZ Consultants', region: 'North', specialisation: 'Fire Fighting', requestDate: '2026-12-01', documents: 4, status: 'Pending' },
   { id: 'CON-303', name: 'Tata Consulting', region: 'West', specialisation: 'PHE', requestDate: '2026-11-20', documents: 7, status: 'Approved' },
@@ -327,7 +329,7 @@ function emailBody(product: string, qty: number, specs: string): string {
   return `Sir,\n\nFor our upcoming project we require ${product.toLowerCase()} as per the requirement below. Kindly share your best offer with delivery schedule and technical datasheet.\n\nQuantity: ${qty} Nos\nSpecification: ${specs}\n\nPlease treat this as priority. Looking forward to your quotation.\n\nRegards`
 }
 
-export const salesEnquiries: Enquiry[] = [
+export let salesEnquiries: Enquiry[] = [
   {
     id: 'CV-ENQ-7001', customer: 'Global HVAC', contactName: 'Rajesh Gupta', email: 'projects@globalhvac.example', phone: '+91 98100 23456', city: 'Delhi',
     industry: 'HVAC & Building Services', product: 'Butterfly Valve DN200', qty: 40, specs: 'PN16, CI body, SS disc, lever operated', value: '₹12 L',
@@ -442,7 +444,7 @@ export interface SalesPerson {
   fallback: boolean
   active: boolean
 }
-export const salesTeam: SalesPerson[] = [
+export let salesTeam: SalesPerson[] = [
   { id: 'SP-01', name: 'Rahul Sharma', vertical: 'HVAC & Building Services', email: 'rahul.sharma@castlevalves.in', phone: '+91 98110 00002', fallback: true, active: true },
   { id: 'SP-02', name: 'Amit Kumar', vertical: 'Fire Fighting', email: 'amit.kumar@castlevalves.in', phone: '+91 98110 00003', fallback: false, active: true },
   { id: 'SP-03', name: 'Neha Singh', vertical: 'Power & Energy', email: 'neha.singh@castlevalves.in', phone: '+91 98110 00004', fallback: false, active: true },
@@ -455,7 +457,7 @@ export function openEnquiriesFor(name: string): Enquiry[] {
   return salesEnquiries.filter((e) => e.salesperson === name && e.status !== 'Closed')
 }
 
-export const assignmentHistory: AssignmentRecord[] = salesEnquiries
+export let assignmentHistory: AssignmentRecord[] = salesEnquiries
   .filter((e) => e.assigned)
   .map((e) => ({ when: e.received, enquiry: e.id, from: '—', to: e.salesperson, method: e.assignMethod, by: e.assignMethod === 'Auto' ? 'AI' : 'S. Kumar', reason: e.assignReason }))
   .sort((a, b) => (a.when < b.when ? 1 : -1))
@@ -469,7 +471,7 @@ export interface PurchaseEnquiry {
   status: 'Open' | 'Quoted' | 'Ordered' | 'Received'
   date: string
 }
-export const purchaseEnquiries: PurchaseEnquiry[] = [
+export let purchaseEnquiries: PurchaseEnquiry[] = [
   { id: 'PE-401', vendor: 'Steelcast Foundry', material: 'WCB Castings', qty: '2.5 MT', value: '₹6.2 L', status: 'Quoted', date: '2026-12-10' },
   { id: 'PE-402', vendor: 'Precision Machining Co', material: 'SS316 Discs', qty: '400 nos', value: '₹3.8 L', status: 'Ordered', date: '2026-12-08' },
   { id: 'PE-403', vendor: 'Rubber Seals India', material: 'EPDM Seats', qty: '1200 nos', value: '₹1.4 L', status: 'Received', date: '2026-12-02' },
@@ -487,7 +489,7 @@ export interface Quotation {
   status: 'Draft' | 'Sent' | 'Pending' | 'Approved' | 'Rejected'
   date: string
 }
-export const quotations: Quotation[] = [
+export let quotations: Quotation[] = [
   { id: 'QT-2045', customer: 'DLF Projects Ltd', project: 'DLF Mall – HVAC', amount: '₹80.5 L', gst: '₹14.5 L', total: '₹95.0 L', status: 'Pending', date: '2026-12-08' },
   { id: 'QT-2046', customer: 'AIIMS Delhi', project: 'AIIMS Delhi – HVAC', amount: '₹1.01 Cr', gst: '₹18.3 L', total: '₹1.20 Cr', status: 'Sent', date: '2026-12-09' },
   { id: 'QT-2047', customer: 'Tata Power', project: 'Tata Power – PHE', amount: '₹67.8 L', gst: '₹12.2 L', total: '₹80.0 L', status: 'Approved', date: '2026-12-01' },
@@ -503,7 +505,7 @@ export interface QuotationItem {
   rate: number
   gst: number
 }
-export const sampleQuotationItems: QuotationItem[] = [
+export let sampleQuotationItems: QuotationItem[] = [
   { product: 'Butterfly Valve DN200 PN16', qty: 40, unit: 'nos', rate: 18500, gst: 18 },
   { product: 'PICV DN50 Brass', qty: 120, unit: 'nos', rate: 9800, gst: 18 },
   { product: 'Gate Valve DN300 WCB', qty: 25, unit: 'nos', rate: 42000, gst: 18 },
@@ -519,7 +521,7 @@ export interface Order {
   status: 'Processing' | 'In Production' | 'Dispatched' | 'Delivered'
   payment: 'Paid' | 'Partial' | 'Pending'
 }
-export const orders: Order[] = [
+export let orders: Order[] = [
   { id: 'SO-3012', poRef: 'PO-RIL-8841', customer: 'Reliance Infra', value: '₹70 L', delivery: '2027-01-20', status: 'In Production', payment: 'Partial' },
   { id: 'SO-3013', poRef: 'PO-METRO-553', customer: 'Metro Rail Corp', value: '₹75 L', delivery: '2026-12-30', status: 'Dispatched', payment: 'Paid' },
   { id: 'SO-3014', poRef: 'PO-TATA-209', customer: 'Tata Power', value: '₹80 L', delivery: '2027-01-15', status: 'Processing', payment: 'Pending' },
@@ -536,7 +538,7 @@ export interface Employee {
   region: string
   manager: string
 }
-export const employees: Employee[] = [
+export let employees: Employee[] = [
   { id: 'E-101', name: 'S. Kumar', department: 'Sales', role: 'Sales Manager', phone: '+91 98110 00001', region: 'All India', manager: '—' },
   { id: 'E-102', name: 'Rahul Sharma', department: 'Sales', role: 'Sales Executive', phone: '+91 98110 00002', region: 'North', manager: 'S. Kumar' },
   { id: 'E-103', name: 'Amit Kumar', department: 'Sales', role: 'Sales Executive', phone: '+91 98110 00003', region: 'West', manager: 'S. Kumar' },
@@ -554,7 +556,7 @@ export interface Visit {
   outcome: string
   date: string
 }
-export const visits: Visit[] = [
+export let visits: Visit[] = [
   { id: 'V-801', salesperson: 'Rahul Sharma', customer: 'AIIMS Delhi', purpose: 'Spec discussion', outcome: 'Enquiry generated', date: '2026-12-14' },
   { id: 'V-802', salesperson: 'Amit Kumar', customer: 'DLF Projects Ltd', purpose: 'Quotation review', outcome: 'Follow-up set', date: '2026-12-13' },
   { id: 'V-803', salesperson: 'Neha Singh', customer: 'Tata Power', purpose: 'Negotiation', outcome: 'Verbal confirm', date: '2026-12-12' },
@@ -571,7 +573,7 @@ export interface Target {
   achieved: string
   pct: number
 }
-export const targets: Target[] = [
+export let targets: Target[] = [
   { id: 'T-01', owner: 'Rahul Sharma', period: 'Dec 2026', region: 'North', target: '₹50 L', achieved: '₹48 L', pct: 96 },
   { id: 'T-02', owner: 'Amit Kumar', period: 'Dec 2026', region: 'West', target: '₹50 L', achieved: '₹42 L', pct: 84 },
   { id: 'T-03', owner: 'Neha Singh', period: 'Dec 2026', region: 'West', target: '₹50 L', achieved: '₹46 L', pct: 92 },
@@ -588,7 +590,7 @@ export interface Task {
   priority: 'High' | 'Medium' | 'Low'
   status: 'Open' | 'In Progress' | 'Done' | 'Overdue'
 }
-export const tasks: Task[] = [
+export let tasks: Task[] = [
   { id: 'TK-01', title: 'Follow up DLF Mall quotation', owner: 'Amit Kumar', due: '2026-12-15', priority: 'High', status: 'Overdue' },
   { id: 'TK-02', title: 'Submit PICV approval docs – ABC', owner: 'Rahul Sharma', due: '2026-12-16', priority: 'High', status: 'In Progress' },
   { id: 'TK-03', title: 'Site visit – Godrej Garden City', owner: 'Neha Singh', due: '2026-12-18', priority: 'Medium', status: 'Open' },
@@ -605,7 +607,7 @@ export interface CommMessage {
   by: string
   date: string
 }
-export const communications: CommMessage[] = [
+export let communications: CommMessage[] = [
   { id: 'CM-01', channel: 'Email', customer: 'Global HVAC', subject: 'Enquiry acknowledgement sent', by: 'Rahul Sharma', date: '2026-12-14' },
   { id: 'CM-02', channel: 'Call', customer: 'DLF Projects Ltd', subject: 'Quotation clarification', by: 'Amit Kumar', date: '2026-12-13' },
   { id: 'CM-03', channel: 'WhatsApp', customer: 'Tata Power', subject: 'Delivery schedule shared', by: 'Neha Singh', date: '2026-12-12' },
@@ -613,7 +615,7 @@ export const communications: CommMessage[] = [
   { id: 'CM-05', channel: 'Email', customer: 'Reliance Infra', subject: 'PO confirmation received', by: 'Neha Singh', date: '2026-12-10' },
 ]
 
-export const commTemplates = [
+export let commTemplates = [
   { id: 'TMP-1', name: 'Enquiry Acknowledgement', channel: 'Email' },
   { id: 'TMP-2', name: 'Quotation Follow-up', channel: 'Email' },
   { id: 'TMP-3', name: 'Approval Reminder', channel: 'WhatsApp' },
@@ -621,7 +623,7 @@ export const commTemplates = [
 ]
 
 // ---------- Follow-ups (tasks across all leads) ----------
-export const CURRENT_USER = 'S. Kumar'
+export let CURRENT_USER = 'S. Kumar'
 
 export type FollowUpType = 'Call' | 'Offer' | 'Drawing' | 'Visit' | 'Email' | 'Approval'
 export interface FollowUp {
@@ -635,7 +637,7 @@ export interface FollowUp {
   type: FollowUpType
 }
 
-export const followUps: FollowUp[] = [
+export let followUps: FollowUp[] = [
   // Overdue (today is 2026-12-15)
   { id: 'FU-01', title: 'Send revised offer with 6-week delivery', lead: 'LD-0004', company: 'L&T Construction', vertical: 'Fire Fighting', owner: 'Amit Kumar', due: '2026-12-03', type: 'Offer' },
   { id: 'FU-02', title: 'Share test certificates (IBR / CE)', lead: 'LD-0005', company: 'DLF Projects Ltd', vertical: 'HVAC & Building Services', owner: 'Rahul Sharma', due: '2026-12-05', type: 'Email' },
@@ -653,7 +655,7 @@ export const followUps: FollowUp[] = [
 ]
 
 // ---------- AI assistant ----------
-export const aiSuggestions = [
+export let aiSuggestions = [
   'What is our total sales this month?',
   'Which projects are waiting for consultant approval?',
   'Which quotations need follow-up?',
@@ -682,4 +684,73 @@ export function aiAnswer(q: string): string {
   if (s.includes('not been contacted') || s.includes('recently'))
     return 'Customers without recent contact: **Voltas Engineering** (inactive) and Hind Pipes & Fittings. Recommend assigning a follow-up task to the regional executive.'
   return "I'm the Castle AI Sales Manager (demo mode). I can answer from live application data once an LLM is connected. Try one of the suggested questions — those are wired to the current dataset."
+}
+
+// ============================================================================
+// Backend hydration — load the demo data from the VM's Postgres DB.
+// The exports above are ES live bindings, so reassigning them here updates every
+// page that imported them (the app render is gated on bootstrapData()). If the
+// backend is unreachable, the bundled literals above remain as a fallback.
+// ============================================================================
+export let dataReady = false
+
+export async function bootstrapData(): Promise<void> {
+  try {
+    await api.ensureAuth()
+    const resourceNames = [
+      'customers', 'leads', 'projects', 'consultants', 'sales_enquiries', 'sales_team',
+      'purchase_enquiries', 'quotations', 'orders', 'employees', 'visits', 'targets',
+      'tasks', 'communications', 'comm_templates', 'follow_ups', 'notifications', 'alerts',
+    ] as const
+    const [dash, res] = await Promise.all([
+      api.get('/dashboard'),
+      (async () => {
+        const out: Record<string, any[]> = {}
+        await Promise.all(resourceNames.map(async (n) => { out[n] = await api.get('/' + n) }))
+        return out
+      })(),
+    ])
+
+    if (dash) {
+      primaryKpis = dash.primaryKpis ?? primaryKpis
+      secondaryKpis = dash.secondaryKpis ?? secondaryKpis
+      salesMonthly = dash.salesMonthly ?? salesMonthly
+      salesQuarterly = dash.salesQuarterly ?? salesQuarterly
+      salesYearly = dash.salesYearly ?? salesYearly
+      customerSegments = dash.customerSegments ?? customerSegments
+      totalCustomers = dash.totalCustomers ?? totalCustomers
+      projectStatus = dash.projectStatus ?? projectStatus
+      totalProjects = dash.totalProjects ?? totalProjects
+      regionalApproval = dash.regionalApproval ?? regionalApproval
+      pipelineFunnel = dash.pipelineFunnel ?? pipelineFunnel
+      topOpportunities = dash.topOpportunities ?? topOpportunities
+      salespersonPerf = dash.salespersonPerf ?? salespersonPerf
+      recentActivities = dash.recentActivities ?? recentActivities
+      sampleQuotationItems = dash.sampleQuotationItems ?? sampleQuotationItems
+      assignmentHistory = dash.assignmentHistory ?? assignmentHistory
+      aiSuggestions = dash.aiSuggestions ?? aiSuggestions
+    }
+
+    customers = res.customers ?? customers
+    leads = res.leads ?? leads
+    projects = res.projects ?? projects
+    consultants = res.consultants ?? consultants
+    salesEnquiries = res.sales_enquiries ?? salesEnquiries
+    salesTeam = res.sales_team ?? salesTeam
+    purchaseEnquiries = res.purchase_enquiries ?? purchaseEnquiries
+    quotations = res.quotations ?? quotations
+    orders = res.orders ?? orders
+    employees = res.employees ?? employees
+    visits = res.visits ?? visits
+    targets = res.targets ?? targets
+    tasks = res.tasks ?? tasks
+    communications = res.communications ?? communications
+    commTemplates = res.comm_templates ?? commTemplates
+    followUps = res.follow_ups ?? followUps
+    notifications = res.notifications ?? notifications
+    alerts = res.alerts ?? alerts
+    dataReady = true
+  } catch (e) {
+    console.warn('[castle] backend unavailable — using bundled demo data', e)
+  }
 }
