@@ -754,3 +754,18 @@ export async function bootstrapData(): Promise<void> {
     console.warn('[castle] backend unavailable — using bundled demo data', e)
   }
 }
+
+// --- Writes -----------------------------------------------------------------
+// Persist to the backend DB. The caller updates its in-memory array (the live
+// bindings above) so the UI reflects the change without a reload.
+export async function createRecord<T = any>(resource: string, obj: Record<string, unknown>): Promise<T> {
+  return api.post('/' + resource, obj) as Promise<T>
+}
+
+export async function updateRecord<T = any>(resource: string, id: string, patch: Record<string, unknown>): Promise<T> {
+  return api.put(`/${resource}/${id}`, patch) as Promise<T>
+}
+
+export async function deleteRecord(resource: string, id: string): Promise<void> {
+  await api.del(`/${resource}/${id}`)
+}

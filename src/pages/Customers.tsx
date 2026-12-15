@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Plus, Phone, MapPin, Building2, UserRound } from 'lucide-react'
-import { customers } from '../data'
+import { customers, createRecord } from '../data'
 import type { Customer } from '../data'
 import PageHeader, { StatCard } from '../components/ui/PageHeader'
 import DataTable from '../components/ui/DataTable'
@@ -16,12 +16,35 @@ export default function Customers() {
   const [category, setCategory] = useState(params.get('category') ?? '')
   const [selected, setSelected] = useState<Customer | null>(null)
   const [addOpen, setAddOpen] = useState(false)
+  const [version, setVersion] = useState(0)
   const toast = useToast()
 
   const rows = useMemo(
     () => (category ? customers.filter((c) => c.category === category) : customers),
-    [category]
+    [category, version]
   )
+
+  async function handleCreate(d: NewCustomer) {
+    try {
+      const created = await createRecord<Customer>('customers', {
+        name: d.name.trim(),
+        category: d.category,
+        city: d.city.trim(),
+        contact: d.contact.trim() || '—',
+        phone: d.phone.trim() || '—',
+        salesperson: 'Unassigned',
+        projects: 0,
+        value: '—',
+        status: 'Active',
+      })
+      customers.unshift(created)
+      setVersion((v) => v + 1)
+      setAddOpen(false)
+      toast(`${created.name} added`)
+    } catch {
+      toast('Could not save — check connection', 'info')
+    }
+  }
 
   const columns: Column<Customer>[] = [
     { key: 'name', header: 'Customer', render: (r) => <span className="font-semibold text-ink">{r.name}</span> },
@@ -118,7 +141,7 @@ export default function Customers() {
       </Drawer>
 
       {/* Add modal */}
-      <AddCustomerModal open={addOpen} onClose={() => setAddOpen(false)} onSave={() => { setAddOpen(false); toast('Customer added (demo)') }} />
+      <AddCustomerModal open={addOpen} onClose={() => setAddOpen(false)} onSave={handleCreate} />
     </div>
   )
 }
@@ -132,11 +155,24 @@ function Field({ icon, label, value }: { icon: React.ReactNode; label: string; v
   )
 }
 
-function AddCustomerModal({ open, onClose, onSave }: { open: boolean; onClose: () => void; onSave: () => void }) {
+export type NewCustomer = { name: string; category: Customer['category']; city: string; contact: string; phone: string }
+
+function AddCustomerModal({ open, onClose, onSave }: { open: boolean; onClose: () => void; onSave: (d: NewCustomer) => void | Promise<void> }) {
   const [name, setName] = useState('')
-  const [category, setCategory] = useState('Consultant')
+  const [category, setCategory] = useState<Customer['category']>('Consultant')
   const [city, setCity] = useState('')
+  const [contact, setContact] = useState('')
+  const [phone, setPhone] = useState('')
+  const [saving, setSaving] = useState(false)
   const valid = name.trim() && city.trim()
+  async function submit() {
+    setSaving(true)
+    try {
+      await onSave({ name, category, city, contact, phone })
+    } finally {
+      setSaving(false)
+    }
+  }
   return (
     <Modal
       open={open}
@@ -145,7 +181,7 @@ function AddCustomerModal({ open, onClose, onSave }: { open: boolean; onClose: (
       footer={
         <>
           <button className="btn-ghost" onClick={onClose}>Cancel</button>
-          <button className="btn-primary disabled:opacity-50" disabled={!valid} onClick={onSave}>Save Customer</button>
+          <button className="btn-primary disabled:opacity-50" disabled={!valid || saving} onClick={submit}>{saving ? 'Saving…' : 'Save Customer'}</button>
         </>
       }
     >
@@ -156,7 +192,7 @@ function AddCustomerModal({ open, onClose, onSave }: { open: boolean; onClose: (
         </Labeled>
         <div className="grid grid-cols-2 gap-3">
           <Labeled label="Category">
-            <select className="input" value={category} onChange={(e) => setCategory(e.target.value)}>
+            <select className="input" value={category} onChange={(e) => setCategory(e.target.value as Customer['category'])}>
               <option>Consultant</option><option>Contractor</option><option>Dealer</option>
             </select>
           </Labeled>
@@ -164,8 +200,8 @@ function AddCustomerModal({ open, onClose, onSave }: { open: boolean; onClose: (
             <input className="input" value={city} onChange={(e) => setCity(e.target.value)} placeholder="e.g. Pune" />
           </Labeled>
         </div>
-        <Labeled label="Contact Person"><input className="input" placeholder="Full name" /></Labeled>
-        <Labeled label="Phone"><input className="input" placeholder="+91 …" /></Labeled>
+        <Labeled label="Contact Person"><input className="input" value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Full name" /></Labeled>
+        <Labeled label="Phone"><input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 …" /></Labeled>
       </div>
     </Modal>
   )

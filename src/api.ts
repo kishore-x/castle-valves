@@ -3,7 +3,8 @@
 // vercel.json), so there is no mixed-content or CORS issue. Override the base
 // for local dev with VITE_API_URL (e.g. http://localhost:3001/api).
 const BASE = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/$/, '')
-const DEMO_EMAIL = import.meta.env.VITE_DEMO_EMAIL ?? 'exec@castlevalves.in'
+// A write-role user (sales_manager) so the demo can create/edit/delete.
+const DEMO_EMAIL = import.meta.env.VITE_DEMO_EMAIL ?? 'manager@castlevalves.in'
 const DEMO_PASSWORD = import.meta.env.VITE_DEMO_PASSWORD ?? 'castle123'
 
 let token: string | null = typeof localStorage !== 'undefined' ? localStorage.getItem('cv_token') : null

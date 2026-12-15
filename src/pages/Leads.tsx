@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
-import { leads } from '../data'
+import { leads, createRecord } from '../data'
 import type { Lead } from '../data'
 import PageHeader, { StatCard } from '../components/ui/PageHeader'
 import DataTable from '../components/ui/DataTable'
@@ -15,8 +15,36 @@ export default function Leads() {
   const [status, setStatus] = useState('')
   const [selected, setSelected] = useState<Lead | null>(null)
   const [addOpen, setAddOpen] = useState(false)
+  const [version, setVersion] = useState(0)
+  const [form, setForm] = useState({ name: '', company: '', source: 'Website', value: '', assignedTo: 'Rahul Sharma' })
+  const [saving, setSaving] = useState(false)
   const toast = useToast()
-  const rows = useMemo(() => (status ? leads.filter((l) => l.status === status) : leads), [status])
+  const rows = useMemo(() => (status ? leads.filter((l) => l.status === status) : leads), [status, version])
+
+  async function createLead() {
+    if (!form.name.trim() || !form.company.trim()) return toast('Name and company are required', 'info')
+    setSaving(true)
+    try {
+      const created = await createRecord<Lead>('leads', {
+        name: form.name.trim(),
+        company: form.company.trim(),
+        source: form.source,
+        assignedTo: form.assignedTo,
+        status: 'New',
+        value: form.value.trim() ? `₹${form.value.trim()} L` : '—',
+        followUp: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10),
+      })
+      leads.unshift(created)
+      setVersion((v) => v + 1)
+      setForm({ name: '', company: '', source: 'Website', value: '', assignedTo: 'Rahul Sharma' })
+      setAddOpen(false)
+      toast(`Lead "${created.name}" created`)
+    } catch {
+      toast('Could not save — check connection', 'info')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   const columns: Column<Lead>[] = [
     { key: 'id', header: 'Lead ID', render: (r) => <span className="font-mono text-xs text-ink-soft">{r.id}</span> },
@@ -81,15 +109,15 @@ export default function Leads() {
       </Drawer>
 
       <Modal open={addOpen} onClose={() => setAddOpen(false)} title="New Lead"
-        footer={<><button className="btn-ghost" onClick={() => setAddOpen(false)}>Cancel</button><button className="btn-primary" onClick={() => { setAddOpen(false); toast('Lead created (demo)') }}>Create Lead</button></>}>
+        footer={<><button className="btn-ghost" onClick={() => setAddOpen(false)}>Cancel</button><button className="btn-primary disabled:opacity-50" disabled={saving} onClick={createLead}>{saving ? 'Saving…' : 'Create Lead'}</button></>}>
         <div className="space-y-3.5">
-          <Labeled label="Contact Name"><input className="input" placeholder="Full name" /></Labeled>
-          <Labeled label="Company"><input className="input" placeholder="Company name" /></Labeled>
+          <Labeled label="Contact Name"><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Full name" /></Labeled>
+          <Labeled label="Company"><input className="input" value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} placeholder="Company name" /></Labeled>
           <div className="grid grid-cols-2 gap-3">
-            <Labeled label="Source"><select className="input"><option>Website</option><option>Referral</option><option>Exhibition</option><option>Cold Call</option><option>LinkedIn</option></select></Labeled>
-            <Labeled label="Est. Value"><input className="input" placeholder="₹ in Lakhs" /></Labeled>
+            <Labeled label="Source"><select className="input" value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })}><option>Website</option><option>Referral</option><option>Exhibition</option><option>Cold Call</option><option>LinkedIn</option></select></Labeled>
+            <Labeled label="Est. Value"><input className="input" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} placeholder="₹ in Lakhs" /></Labeled>
           </div>
-          <Labeled label="Assign To"><select className="input"><option>Rahul Sharma</option><option>Amit Kumar</option><option>Neha Singh</option><option>Sandeep Verma</option></select></Labeled>
+          <Labeled label="Assign To"><select className="input" value={form.assignedTo} onChange={(e) => setForm({ ...form, assignedTo: e.target.value })}><option>Rahul Sharma</option><option>Amit Kumar</option><option>Neha Singh</option><option>Sandeep Verma</option></select></Labeled>
         </div>
       </Modal>
     </div>
