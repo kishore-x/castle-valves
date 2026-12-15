@@ -5,6 +5,7 @@ import { runSeed } from './seed.js'
 import { query } from './db.js'
 import { login, requireAuth, requireWrite } from './auth.js'
 import { aiAnswer } from './ai.js'
+import { buildDashboard } from './dashboard.js'
 import { RESOURCES, PORT, CORS_ORIGINS, type Resource } from './config.js'
 
 const app = express()
@@ -38,10 +39,7 @@ app.get('/api/auth/me', requireAuth, (req: Request, res: Response) => {
 
 // ---- dashboard / reference datasets (read-only) ----
 app.get('/api/dashboard', requireAuth, async (_req, res) => {
-  const rows = await query<{ key: string; data: unknown }>('SELECT key, data FROM app_datasets')
-  const out: Record<string, unknown> = {}
-  for (const r of rows) out[r.key] = r.data
-  res.json(out)
+  res.json(await buildDashboard())
 })
 
 app.get('/api/dashboard/:key', requireAuth, async (req, res) => {

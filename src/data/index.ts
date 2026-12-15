@@ -6,7 +6,11 @@
 
 import { api } from '../api'
 import { PermissionError } from '../lib/errors'
-import { crmLeads, routingRules, inboxEmails } from './sales'
+import { crmLeads, routingRules, inboxEmails, accounts, contacts, drafts } from './sales'
+
+// Re-exported so server/scripts/extract-seed.mjs, which bundles this module,
+// can seed the CRM-side tables too.
+export { accounts, contacts, drafts, crmLeads, routingRules, inboxEmails } from './sales'
 
 export type StatusTone = 'green' | 'orange' | 'red' | 'blue' | 'purple' | 'cyan' | 'grey'
 
@@ -717,7 +721,10 @@ export async function bootstrapData(): Promise<void> {
         return out
       })(),
       (async () => {
-        const extra = ['crm_leads', 'routing_rules', 'inbox_emails', 'app_settings'] as const
+        const extra = [
+          'crm_leads', 'routing_rules', 'inbox_emails', 'app_settings',
+          'accounts', 'contacts', 'drafts',
+        ] as const
         const out: Record<string, any[]> = {}
         await Promise.all(extra.map(async (n) => {
           try { out[n] = await api.get('/' + n) } catch { out[n] = [] }
@@ -767,6 +774,9 @@ export async function bootstrapData(): Promise<void> {
     mergeById(crmLeads, opt.crm_leads)
     mergeById(routingRules, opt.routing_rules)
     mergeById(inboxEmails, opt.inbox_emails)
+    mergeById(accounts, opt.accounts)
+    mergeById(contacts, opt.contacts)
+    mergeById(drafts, opt.drafts)
     if (opt.app_settings?.length) appSettings = opt.app_settings
     dataReady = true
   } catch (e) {

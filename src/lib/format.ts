@@ -27,3 +27,20 @@ export function initials(name: string): string {
     .join('')
     .toUpperCase()
 }
+
+// Record values are stored the way the UI shows them ("₹1.20 Cr", "₹80.5 L"),
+// so they must be parsed back to rupees before they can be summed.
+export function parseValue(v: unknown): number {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0
+  if (typeof v !== 'string') return 0
+  const m = v.replace(/[,\s₹]/g, '').match(/^(-?\d*\.?\d+)(Cr|L|K)?$/i)
+  if (!m) return 0
+  const n = Number(m[1])
+  if (!Number.isFinite(n)) return 0
+  switch ((m[2] ?? '').toLowerCase()) {
+    case 'cr': return n * 1e7
+    case 'l': return n * 1e5
+    case 'k': return n * 1e3
+    default: return n
+  }
+}

@@ -2,7 +2,9 @@
 // In production the frontend calls '/api/*' and Vercel proxies to the VM (see
 // vercel.json), so there is no mixed-content or CORS issue. Override the base
 // for local dev with VITE_API_URL (e.g. http://localhost:3001/api).
-const BASE = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/$/, '')
+const ENV: Record<string, string | undefined> =
+  (import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {}
+const BASE = (ENV.VITE_API_URL ?? '/api').replace(/\/$/, '')
 
 export const ROLES = [
   'admin',

@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { Download } from 'lucide-react'
-import { salesMonthly, customerSegments, projectStatus, regionalApproval } from '../data'
+import { salesMonthly, customerSegments, projectStatus, regionalApproval, primaryKpis, orders, quotations } from '../data'
 import PageHeader, { StatCard } from '../components/ui/PageHeader'
 import CardShell from '../components/dashboard/CardShell'
 import { useToast } from '../components/ui/Toast'
+import { parseValue } from '../lib/format'
 
 const reportTabs = ['Sales', 'Projects', 'Regional', 'Customers']
 
@@ -13,6 +14,16 @@ export default function Reports() {
   const toast = useToast()
 
   const regionData = regionalApproval.map((r) => ({ name: r.region, Approved: r.approved, Pending: r.pending, 'Not Approved': r.notApproved }))
+
+  // These four were hardcoded strings. Derive them from the same live figures
+  // the dashboard uses so the page cannot drift from the data behind it.
+  const kpi = (id: string) => primaryKpis.find((k) => k.id === id)?.value ?? '—'
+  const conversion = quotations.length
+    ? `${Math.round((orders.length / quotations.length) * 100)}%`
+    : '—'
+  const avgDeal = orders.length
+    ? `₹${(orders.reduce((a, o) => a + parseValue(o.value), 0) / orders.length / 1e5).toFixed(0)} L`
+    : '—'
 
   function exportCsv() {
     const datasets: Record<string, Record<string, unknown>[]> = {
@@ -42,10 +53,10 @@ export default function Reports() {
         actions={<button className="btn-primary" onClick={exportCsv}><Download size={16} /> Export</button>} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-4">
-        <StatCard label="MTD Sales" value="₹2.48 Cr" tone="blue" />
-        <StatCard label="Pipeline" value="₹8.75 Cr" tone="purple" />
-        <StatCard label="Conversion" value="13%" tone="green" />
-        <StatCard label="Avg Deal" value="₹78 L" tone="orange" />
+        <StatCard label="MTD Sales" value={kpi('sales')} tone="blue" />
+        <StatCard label="Pipeline" value={kpi('pipeline')} tone="purple" />
+        <StatCard label="Conversion" value={conversion} tone="green" />
+        <StatCard label="Avg Deal" value={avgDeal} tone="orange" />
       </div>
 
       <div className="flex items-center gap-6 border-b border-hair mb-5">

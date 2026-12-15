@@ -4,7 +4,9 @@
 // accounts & contacts, follow-up tasks — all valve-manufacturer flavoured.
 import { salesTeam, salesEnquiries, CURRENT_USER } from './index'
 
-export const TODAY = '2026-12-15'
+// Real today, not a pinned date — every overdue/due-in calculation hangs off
+// this, so a frozen value silently skews the whole follow-up view.
+export const TODAY = new Date().toISOString().slice(0, 10)
 
 export const verticals = [
   'HVAC & Building Services',
