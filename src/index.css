@@ -1,0 +1,112 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --line: #e4e6ea;
+  --red: #e53935;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* Shivam Cast v2: white canvas, Inter 14px, dark ink text. */
+body {
+  margin: 0;
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  background: #ffffff;
+  color: #111111;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.45;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd3de;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #aab6c8;
+}
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+@layer components {
+  /* Cards: 6px border, no shadow (Shivam v2) */
+  .card {
+    @apply bg-white border border-hair rounded-md;
+  }
+
+  /* Pills / chips */
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded text-2xs font-semibold px-2 py-0.5 border border-transparent;
+  }
+
+  /* Buttons */
+  .btn {
+    @apply inline-flex items-center gap-2 rounded-[5px] text-sm font-semibold px-3 h-9 transition-colors border;
+  }
+  .btn-primary {
+    @apply btn bg-ink text-white border-ink hover:bg-[#2a2a2a];
+  }
+  .btn-ghost {
+    @apply btn bg-white text-ink border-[#d6d9de] hover:bg-canvas;
+  }
+
+  /* Inputs */
+  .input {
+    @apply w-full rounded-[5px] border border-[#d6d9de] bg-white px-3 h-10 text-sm outline-none;
+  }
+
+  /* Tables */
+  .th {
+    @apply text-left text-[11.5px] font-bold uppercase tracking-wide text-[#2b2f35] bg-canvas px-3 py-2.5;
+  }
+  .td {
+    @apply px-3 py-2.5 text-sm text-ink align-middle;
+  }
+
+  /* Underline tabs (Shivam v2) */
+  .utab {
+    @apply bg-transparent border-0 border-b-[3px] border-transparent pb-2.5 pt-2 px-0.5 text-[15px] font-medium text-[#2b2f35] cursor-pointer transition-colors;
+  }
+  .utab-active {
+    @apply text-ink font-bold border-brand-red;
+  }
+}
+
+/* Focus states (variant @apply in @layer is unreliable, so plain CSS) */
+.input::placeholder {
+  color: rgba(74, 79, 87, 0.65);
+}
+.input:focus {
+  border-color: #1d3a63;
+  box-shadow: 0 0 0 3px rgba(29, 58, 99, 0.15);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade {
+  animation: fadeIn 0.16s ease-out;
+}
