@@ -59,3 +59,48 @@ donuts & funnel (click to filter) · region map markers · table sort/search/fil
 pagination · detail drawers · add/edit modals with validation · Kanban pipeline
 (drag & drop) · quotation line-items + print-to-PDF · toasts · empty states · responsive
 (desktop / tablet / mobile drawer nav).
+
+## Deployment architecture
+
+Frontend and backend deploy independently from one GitHub repo:
+
+- **Frontend** (`src/**`) → **Vercel** (static Vite build). Live: https://castle-valves.vercel.app
+- **Backend** (`server/**`) → **Docker Compose on an EC2 VM** (AWS account `568684527928`, region `ap-southeast-2`, instance `t4g.small`). Caddy (80/443) → Node/Express API → Postgres.
+- **CI/CD** — a backend push builds an arm64 image, pushes it to **ECR**, and tells the VM to pull + redeploy via **AWS SSM** (no SSH). Frontend pushes never touch the VM.
+
+```mermaid
+flowchart LR
+  GH["GitHub repo (main)"]
+  V["Vercel (frontend)"]
+  GA["GitHub Actions"]
+  ECR["ECR (image)"]
+  subgraph VM["EC2 t4g.small · 80/443"]
+    C["Caddy (TLS)"] --> API["Node API"] --> PG["Postgres"]
+  end
+  GH -- "frontend push (src/**)" --> V
+  GH -- "backend push (server/**)" --> GA
+  GA -- "build + push" --> ECR
+  GA -- "SSM: pull + compose up" --> VM
+  V -- "HTTPS API calls" --> C
+```
+
+### Backend (`server/`)
+
+Node + Express + TypeScript + Postgres. JSONB-per-resource storage so the API returns
+the exact shapes the UI already uses. JWT auth with 6 roles (admin, sales_manager,
+regional_manager, sales_executive, accounts, operations). Seed data is generated from
+`src/data/index.ts` so the deployed demo matches the prototype.
+
+```bash
+# Local (needs Docker running):
+docker compose up --build        # API on :80, Postgres + Caddy
+# API only, for iteration:
+cd server && npm install && npm run build && npm start   # needs DATABASE_URL
+
+# Regenerate seed data after editing src/data/index.ts:
+node server/scripts/extract-seed.mjs
+```
+
+API surface: `GET /health`, `POST /api/auth/login`, `GET /api/auth/me`,
+`GET/POST/PUT/DELETE /api/:resource[/:id]` for all 18 resources,
+`GET /api/dashboard[/:key]`, `POST /api/ai/ask`.

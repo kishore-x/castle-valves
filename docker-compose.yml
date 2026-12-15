@@ -1,0 +1,49 @@
+# Backend stack for the VM (and local testing). Frontend stays on Vercel.
+# Local:  docker compose up --build
+# On VM:  CI pushes the API image to ECR; the VM pulls and runs this file.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-castle}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-castle}
+      POSTGRES_DB: ${POSTGRES_DB:-castle}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-castle}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    # Local build; on the VM this is overridden to the ECR image tag by CI.
+    image: ${API_IMAGE:-castle-valves-api:local}
+    build: ./server
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-castle}:${POSTGRES_PASSWORD:-castle}@postgres:5432/${POSTGRES_DB:-castle}
+      JWT_SECRET: ${JWT_SECRET:-dev-insecure-change-me}
+      SEED_PASSWORD: ${SEED_PASSWORD:-castle123}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      PORT: 3001
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  caddydata:

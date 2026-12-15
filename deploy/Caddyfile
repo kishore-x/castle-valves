@@ -1,0 +1,15 @@
+# Reverse proxy for the API. No public domain yet, so no ACME.
+# Serves HTTP on 80 and a self-signed cert on 443 (browser warning until a
+# real domain is added — then replace this block with `your.domain { reverse_proxy api:3001 }`).
+{
+	auto_https off
+}
+
+:80 {
+	reverse_proxy api:3001
+}
+
+:443 {
+	tls internal
+	reverse_proxy api:3001
+}
