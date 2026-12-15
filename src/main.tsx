@@ -1,23 +1,17 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+// src/data/index.ts and src/data/sales.ts import each other, and sales.ts needs
+// index.ts's arrays at module load while index.ts only needs sales.ts's inside a
+// function. So sales.ts must evaluate first; importing it here pins that order
+// instead of leaving it to whichever page happens to be imported first.
+import './data/sales'
 import App from './App.tsx'
-import { bootstrapData } from './data'
 
-const root = createRoot(document.getElementById('root')!)
-
-root.render(
-  <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh', fontFamily: 'system-ui, sans-serif', color: '#64748b', fontSize: 15 }}>
-    Loading Castle Valves…
-  </div>,
+// Data loading moved into the auth provider: it needs the signed-in user's
+// token, so it cannot run before the login screen is answered.
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
 )
-
-// Pull the demo data from the backend DB, then render. Falls back to bundled
-// data if the backend is unreachable (bootstrapData swallows its own errors).
-bootstrapData().finally(() => {
-  root.render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  )
-})

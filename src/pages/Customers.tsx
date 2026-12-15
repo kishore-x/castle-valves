@@ -10,6 +10,8 @@ import StatusBadge from '../components/ui/StatusBadge'
 import Drawer from '../components/ui/Drawer'
 import Modal from '../components/ui/Modal'
 import { useToast } from '../components/ui/Toast'
+import { writeErrorMessage } from '../lib/errors'
+import WriteOnly from '../components/ui/WriteOnly'
 
 export default function Customers() {
   const [params] = useSearchParams()
@@ -42,8 +44,8 @@ export default function Customers() {
       setVersion((v) => v + 1)
       setAddOpen(false)
       toast(`${created.name} added`)
-    } catch {
-      toast('Could not save — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not save — check connection'), 'error')
     }
   }
 
@@ -62,8 +64,8 @@ export default function Customers() {
       setEditing(null)
       setSelected(null)
       toast(`${updated.name} updated`)
-    } catch {
-      toast('Could not update — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not update — check connection'), 'error')
     }
   }
 
@@ -121,7 +123,7 @@ export default function Customers() {
         footer={
           <>
             <button className="btn-ghost" onClick={() => setSelected(null)}>Close</button>
-            <button className="btn-primary" onClick={() => setEditing(selected)}>Edit Customer</button>
+            <WriteOnly><button className="btn-primary" onClick={() => setEditing(selected)}>Edit Customer</button></WriteOnly>
           </>
         }
       >

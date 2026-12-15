@@ -11,6 +11,7 @@ import Drawer from '../components/ui/Drawer'
 import Modal from '../components/ui/Modal'
 import { Labeled } from './Customers'
 import { useToast } from '../components/ui/Toast'
+import { writeErrorMessage } from '../lib/errors'
 
 export default function Projects() {
   const [params] = useSearchParams()
@@ -49,8 +50,8 @@ export default function Projects() {
       setForm({ name: '', customer: '', type: 'HVAC', value: '', consultant: '', salesperson: 'Rahul Sharma', closure: '' })
       setAddOpen(false)
       toast(`Project "${created.name}" created`)
-    } catch {
-      toast('Could not save — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not save — check connection'), 'error')
     } finally {
       setSaving(false)
     }
@@ -65,8 +66,8 @@ export default function Projects() {
       setVersion((v) => v + 1)
       setSelected(null)
       toast(`Status updated to ${nextStatus}`)
-    } catch {
-      toast('Could not update — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not update — check connection'), 'error')
     } finally {
       setSaving(false)
     }

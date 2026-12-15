@@ -9,6 +9,8 @@ import Modal from '../components/ui/Modal'
 import { Labeled } from './Customers'
 import { useToast } from '../components/ui/Toast'
 import { classNames } from '../lib/format'
+import { writeErrorMessage } from '../lib/errors'
+import WriteOnly from '../components/ui/WriteOnly'
 
 const TODAY = new Date('2026-12-15')
 
@@ -72,8 +74,8 @@ export default function FollowUps() {
       setDone((prev) => new Set(prev).add(f.id))
       setVersion((v) => v + 1)
       toast(`"${f.title}" marked done`)
-    } catch {
-      toast('Could not update — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not update — check connection'), 'error')
     }
   }
 
@@ -96,8 +98,8 @@ export default function FollowUps() {
       setForm({ title: '', lead: 'LD-0001', company: '', vertical: 'HVAC & Building Services', owner: CURRENT_USER, due: '2026-12-16', type: 'Call' })
       setAddOpen(false)
       toast('Follow-up created')
-    } catch {
-      toast('Could not save — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not save — check connection'), 'error')
     } finally {
       setSaving(false)
     }
@@ -119,7 +121,7 @@ export default function FollowUps() {
                     scope === s ? 'bg-brand-blue text-white shadow-sm' : 'text-ink-soft hover:text-ink')}>{s}</button>
               ))}
             </div>
-            <button className="btn-primary" onClick={() => setAddOpen(true)}><Plus size={16} /> New Follow-up</button>
+            <WriteOnly><button className="btn-primary" onClick={() => setAddOpen(true)}><Plus size={16} /> New Follow-up</button></WriteOnly>
           </>
         }
       />

@@ -10,6 +10,8 @@ import { classNames } from '../lib/format'
 import { api } from '../api'
 import { salesEnquiries, createRecord, type Enquiry } from '../data'
 import { inboxEmails, type InboxEmail, type EmailState } from '../data/sales'
+import { writeErrorMessage } from '../lib/errors'
+import WriteOnly from '../components/ui/WriteOnly'
 
 function Confidence({ n }: { n: number | null }) {
   if (n == null) return <span className="text-ink-soft">—</span>
@@ -49,6 +51,7 @@ export default function Inbox() {
       <PageHeader
         title="Email inbox"
         subtitle="Monitoring sales@castlevalves.in · last sync 4 min ago · sync every 5 min. Only genuine customer enquiries become leads."
+        actionsNeedWrite={false}
         actions={
           <>
             <button className="btn-ghost" onClick={async () => {
@@ -66,7 +69,7 @@ export default function Inbox() {
             }}>
               <RefreshCw size={15} /> Sync now
             </button>
-            <button className="btn-primary" onClick={async () => {
+            <WriteOnly><button className="btn-primary" onClick={async () => {
               try {
                 const created = await createRecord<InboxEmail>('inbox_emails', {
                   id: `EM-${Date.now()}`,
@@ -82,12 +85,12 @@ export default function Inbox() {
                 inboxEmails.unshift(created)
                 setVersion((v) => v + 1)
                 toast('Incoming email added – ready for review')
-              } catch {
-                toast('Could not simulate email — check connection', 'info')
+              } catch (err) {
+                toast(writeErrorMessage(err, 'Could not simulate email — check connection'), 'error')
               }
             }}>
               <Plus size={16} /> Simulate email
-            </button>
+            </button></WriteOnly>
           </>
         }
       />
@@ -199,7 +202,7 @@ export default function Inbox() {
                   <ExternalLink size={14} /> Open {open.enquiryId}
                 </button>
               ) : (
-                <>
+                <WriteOnly>
                   <button className="btn-ghost" onClick={async () => {
                     const nextConf = Math.min(0.98, Math.round(((open.confidence ?? 0.65) + 0.12) * 100) / 100)
                     const updated: InboxEmail = { ...open, confidence: nextConf }
@@ -210,8 +213,8 @@ export default function Inbox() {
                       setOpen(updated)
                       setVersion((v) => v + 1)
                       toast(`Re-ran AI classification (${Math.round(nextConf * 100)}% confidence)`)
-                    } catch {
-                      toast('Could not update — check connection', 'info')
+                    } catch (err) {
+                      toast(writeErrorMessage(err, 'Could not update — check connection'), 'error')
                     }
                   }}>
                     <RefreshCw size={14} /> Re-run AI
@@ -239,13 +242,13 @@ export default function Inbox() {
                       }
                       toast(`Enquiry ${created.id} created`)
                       setOpen(null)
-                    } catch {
-                      toast('Could not create enquiry — check connection', 'info')
+                    } catch (err) {
+                      toast(writeErrorMessage(err, 'Could not create enquiry — check connection'), 'error')
                     }
                   }}>
                     <Plus size={14} /> Convert to enquiry
                   </button>
-                </>
+                </WriteOnly>
               )}
             </div>
           </div>

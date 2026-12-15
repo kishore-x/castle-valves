@@ -9,6 +9,7 @@ import StatusBadge from '../components/ui/StatusBadge'
 import Modal from '../components/ui/Modal'
 import { Labeled } from './Customers'
 import { useToast } from '../components/ui/Toast'
+import { writeErrorMessage } from '../lib/errors'
 
 export default function Orders() {
   const [status, setStatus] = useState('')
@@ -41,8 +42,8 @@ export default function Orders() {
       setForm({ poRef: '', customer: '', value: '', delivery: '', status: 'Processing', payment: 'Pending' })
       setAddOpen(false)
       toast(`Order ${created.id} created`)
-    } catch {
-      toast('Could not save — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not save — check connection'), 'error')
     } finally {
       setSaving(false)
     }

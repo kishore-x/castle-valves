@@ -1,8 +1,8 @@
 import { createContext, useContext, useState } from 'react'
 import type { ReactNode } from 'react'
-import { CheckCircle2, Info, X } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react'
 
-type ToastKind = 'success' | 'info'
+type ToastKind = 'success' | 'info' | 'error'
 interface ToastItem {
   id: number
   message: string
@@ -37,6 +37,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           >
             {t.kind === 'success' ? (
               <CheckCircle2 size={18} className="text-brand-green" />
+            ) : t.kind === 'error' ? (
+              <AlertCircle size={18} className="text-brand-red" />
             ) : (
               <Info size={18} className="text-brand-cyan" />
             )}

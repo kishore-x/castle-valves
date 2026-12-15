@@ -10,6 +10,8 @@ import Drawer from '../components/ui/Drawer'
 import Modal from '../components/ui/Modal'
 import { Labeled } from './Customers'
 import { useToast } from '../components/ui/Toast'
+import { writeErrorMessage } from '../lib/errors'
+import WriteOnly from '../components/ui/WriteOnly'
 
 export default function Leads() {
   const [status, setStatus] = useState('')
@@ -39,8 +41,8 @@ export default function Leads() {
       setForm({ name: '', company: '', source: 'Website', value: '', assignedTo: 'Rahul Sharma' })
       setAddOpen(false)
       toast(`Lead "${created.name}" created`)
-    } catch {
-      toast('Could not save — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not save — check connection'), 'error')
     } finally {
       setSaving(false)
     }
@@ -66,8 +68,8 @@ export default function Leads() {
       setVersion((v) => v + 1)
       setSelected(null)
       toast(`Lead converted to project "${created.name}"`)
-    } catch {
-      toast('Could not convert lead — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not convert lead — check connection'), 'error')
     } finally {
       setSaving(false)
     }
@@ -113,9 +115,11 @@ export default function Leads() {
         footer={
           <>
             <button className="btn-ghost" onClick={() => setSelected(null)}>Close</button>
-            <button className="btn-primary disabled:opacity-50" disabled={saving || selected?.status === 'Converted'} onClick={() => selected && convertToProject(selected)}>
-              {saving ? 'Converting…' : selected?.status === 'Converted' ? 'Already Converted' : 'Convert to Project'}
-            </button>
+            <WriteOnly>
+              <button className="btn-primary disabled:opacity-50" disabled={saving || selected?.status === 'Converted'} onClick={() => selected && convertToProject(selected)}>
+                {saving ? 'Converting…' : selected?.status === 'Converted' ? 'Already Converted' : 'Convert to Project'}
+              </button>
+            </WriteOnly>
           </>
         }
       >

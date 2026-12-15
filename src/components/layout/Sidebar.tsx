@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Bot, ChevronUp, LogOut, Settings as SettingsIcon, User, X } from 'lucide-react'
-import { api } from '../../api'
+import { ROLE_LABELS } from '../../api'
+import { useAuth } from '../../auth'
 import { navItems } from './navItems'
-import { classNames } from '../../lib/format'
+import { classNames, initials } from '../../lib/format'
 
 export default function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose: () => void }) {
   const navigate = useNavigate()
+  const { user, signOut } = useAuth()
   const [meOpen, setMeOpen] = useState(false)
   const footRef = useRef<HTMLDivElement>(null)
 
@@ -96,7 +98,7 @@ export default function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; 
               <button onClick={() => { navigate('/settings'); setMeOpen(false); onClose() }} className="flex items-center gap-2 w-full px-3 py-2.5 text-sm font-semibold hover:bg-canvas border-t border-hair">
                 <SettingsIcon size={15} /> Settings
               </button>
-              <button onClick={() => { api.logout(); setMeOpen(false); onClose(); window.location.href = '/' }} className="flex items-center gap-2 w-full px-3 py-2.5 text-sm font-semibold text-brand-red hover:bg-canvas border-t border-hair">
+              <button onClick={() => { setMeOpen(false); onClose(); signOut() }} className="flex items-center gap-2 w-full px-3 py-2.5 text-sm font-semibold text-brand-red hover:bg-canvas border-t border-hair">
                 <LogOut size={15} /> Sign out
               </button>
             </div>
@@ -105,10 +107,12 @@ export default function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; 
             onClick={() => setMeOpen((o) => !o)}
             className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-md border-t border-white/10 hover:bg-white/[0.04]"
           >
-            <span className="h-8 w-8 rounded-full bg-[#2c4a75] text-white font-semibold grid place-items-center text-[12px]">SK</span>
+            <span className="h-8 w-8 rounded-full bg-[#2c4a75] text-white font-semibold grid place-items-center text-[12px]">
+              {initials(user?.name ?? '')}
+            </span>
             <span className="flex-1 min-w-0 text-left leading-tight">
-              <span className="block text-[12.5px] font-semibold text-white truncate">S. Kumar</span>
-              <span className="block text-[11px] text-[#c9d3e0]">Sales Manager · Admin</span>
+              <span className="block text-[12.5px] font-semibold text-white truncate">{user?.name ?? 'Signed out'}</span>
+              <span className="block text-[11px] text-[#c9d3e0] truncate">{user ? ROLE_LABELS[user.role] : ''}</span>
             </span>
             <ChevronUp size={15} className="text-[#c9d3e0]" />
           </button>

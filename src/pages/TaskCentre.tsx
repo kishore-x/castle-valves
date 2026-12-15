@@ -10,6 +10,7 @@ import Modal from '../components/ui/Modal'
 import { Labeled } from './Customers'
 import { useToast } from '../components/ui/Toast'
 import { classNames } from '../lib/format'
+import { writeErrorMessage } from '../lib/errors'
 
 const prioTone: Record<string, string> = {
   High: 'bg-brand-red/10 text-brand-red',
@@ -36,8 +37,8 @@ export default function TaskCentre() {
       Object.assign(r, updated)
       setVersion((v) => v + 1)
       toast(`"${r.title}" marked done`)
-    } catch {
-      toast('Could not update — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not update — check connection'), 'error')
     }
   }
 
@@ -57,8 +58,8 @@ export default function TaskCentre() {
       setForm({ title: '', owner: 'Rahul Sharma', due: '', priority: 'Medium' })
       setAddOpen(false)
       toast(`Task "${created.title}" created`)
-    } catch {
-      toast('Could not save — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not save — check connection'), 'error')
     } finally {
       setSaving(false)
     }

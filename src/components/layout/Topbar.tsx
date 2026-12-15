@@ -3,7 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { Bell, Calendar, Menu, Search, Sparkles } from 'lucide-react'
 import { notifications, updateRecord } from '../../data'
 import { navItems } from './navItems'
-import { classNames } from '../../lib/format'
+import { classNames, initials } from '../../lib/format'
+import { useAuth } from '../../auth'
 
 function useClock() {
   const [now, setNow] = useState(new Date())
@@ -41,6 +42,7 @@ function useCrumbs() {
 }
 
 export default function Topbar({ onMenu }: { onMenu: () => void }) {
+  const { user } = useAuth()
   const now = useClock()
   const navigate = useNavigate()
   const crumbs = useCrumbs()
@@ -181,8 +183,8 @@ export default function Topbar({ onMenu }: { onMenu: () => void }) {
       </div>
 
       {/* Avatar */}
-      <button onClick={() => navigate('/settings')} className="h-10 w-10 rounded-full bg-[#eceef1] text-ink font-bold grid place-items-center text-sm hover:ring-2 hover:ring-navy-800/15">
-        SK
+      <button onClick={() => navigate('/settings')} title={user?.name ?? ''} className="h-10 w-10 rounded-full bg-[#eceef1] text-ink font-bold grid place-items-center text-sm hover:ring-2 hover:ring-navy-800/15">
+        {initials(user?.name ?? '')}
       </button>
     </header>
   )

@@ -12,6 +12,8 @@ import Modal from '../components/ui/Modal'
 import { Labeled } from './Customers'
 import { useToast } from '../components/ui/Toast'
 import { formatINR } from '../lib/format'
+import { writeErrorMessage } from '../lib/errors'
+import WriteOnly from '../components/ui/WriteOnly'
 
 export default function Quotations() {
   const [params] = useSearchParams()
@@ -46,8 +48,8 @@ export default function Quotations() {
       setForm({ customer: '', project: '', amount: '', status: 'Draft' })
       setAddOpen(false)
       toast(`Quotation ${created.id} created`)
-    } catch {
-      toast('Could not save — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not save — check connection'), 'error')
     } finally {
       setSaving(false)
     }
@@ -62,8 +64,8 @@ export default function Quotations() {
       setVersion((v) => v + 1)
       setSelected(null)
       toast(`Quotation ${selected.id} approved`)
-    } catch {
-      toast('Could not approve — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not approve — check connection'), 'error')
     } finally {
       setSaving(false)
     }
@@ -99,7 +101,7 @@ export default function Quotations() {
         onRowClick={setSelected} />
 
       <Drawer open={!!selected} onClose={() => setSelected(null)} title={selected?.id ?? ''} subtitle={selected ? `${selected.customer} · ${selected.project}` : ''}
-        footer={<><button className="btn-ghost" onClick={() => { window.print() }}><Download size={15} /> Export PDF</button><button className="btn-primary disabled:opacity-50" disabled={saving || selected?.status === 'Approved'} onClick={handleApprove}>{saving ? 'Approving…' : selected?.status === 'Approved' ? 'Approved' : 'Approve'}</button></>}>
+        footer={<><button className="btn-ghost" onClick={() => { window.print() }}><Download size={15} /> Export PDF</button><WriteOnly><button className="btn-primary disabled:opacity-50" disabled={saving || selected?.status === 'Approved'} onClick={handleApprove}>{saving ? 'Approving…' : selected?.status === 'Approved' ? 'Approved' : 'Approve'}</button></WriteOnly></>}>
         {selected && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">

@@ -7,6 +7,7 @@ import { useToast } from '../components/ui/Toast'
 import { classNames } from '../lib/format'
 import { salesTeam, salesEnquiries, createRecord, updateRecord } from '../data'
 import { routingRules, initials } from '../data/sales'
+import { writeErrorMessage } from '../lib/errors'
 
 function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -33,8 +34,8 @@ export default function Salespersons() {
       const item = salesTeam.find((s) => s.id === id)
       if (item) item.active = v
       toast(v ? 'Enabled' : 'Disabled')
-    } catch {
-      toast('Could not update — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not update — check connection'), 'error')
     }
   }
   const setFallback = async (id: string, v: boolean) => {
@@ -46,8 +47,8 @@ export default function Salespersons() {
       setTeam((t) => t.map((s) => ({ ...s, fallback: s.id === id ? v : v ? false : s.fallback })))
       for (const s of salesTeam) s.fallback = s.id === id ? v : v ? false : s.fallback
       toast('Fallback updated')
-    } catch {
-      toast('Could not update — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not update — check connection'), 'error')
     }
   }
 
@@ -68,8 +69,8 @@ export default function Salespersons() {
       setForm({ name: '', email: '', phone: '' })
       setAddOpen(false)
       toast(`Salesperson "${created.name}" added`)
-    } catch {
-      toast('Could not save — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not save — check connection'), 'error')
     } finally {
       setSaving(false)
     }

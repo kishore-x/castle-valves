@@ -5,6 +5,7 @@
 // ============================================================================
 
 import { api } from '../api'
+import { PermissionError } from '../lib/errors'
 import { crmLeads, routingRules, inboxEmails } from './sales'
 
 export type StatusTone = 'green' | 'orange' | 'red' | 'blue' | 'purple' | 'cyan' | 'grey'
@@ -626,6 +627,12 @@ export let commTemplates = [
 // ---------- Follow-ups (tasks across all leads) ----------
 export let CURRENT_USER = 'S. Kumar'
 
+// Set from the signed-in user's token once auth resolves, so records created in
+// the app are attributed to whoever is actually using it.
+export function setCurrentUser(name: string): void {
+  CURRENT_USER = name
+}
+
 export type FollowUpType = 'Call' | 'Offer' | 'Drawing' | 'Visit' | 'Email' | 'Approval'
 export interface FollowUp {
   id: string
@@ -697,7 +704,6 @@ export let dataReady = false
 
 export async function bootstrapData(): Promise<void> {
   try {
-    await api.ensureAuth()
     const resourceNames = [
       'customers', 'leads', 'projects', 'consultants', 'sales_enquiries', 'sales_team',
       'purchase_enquiries', 'quotations', 'orders', 'employees', 'visits', 'targets',
@@ -782,14 +788,30 @@ function mergeById<T extends { id: string }>(target: T[], incoming?: T[]) {
 // --- Writes -----------------------------------------------------------------
 // Persist to the backend DB. The caller updates its in-memory array (the live
 // bindings above) so the UI reflects the change without a reload.
+
+// Mirrors the signed-in role's write permission. The server enforces this for
+// real (403 from requireWrite); checking here turns a silent failure into a
+// clear message without a round trip.
+let writeAllowed = false
+export function setWriteAllowed(v: boolean): void {
+  writeAllowed = v
+}
+
+function assertWrite(): void {
+  if (!writeAllowed) throw new PermissionError()
+}
+
 export async function createRecord<T = any>(resource: string, obj: object): Promise<T> {
+  assertWrite()
   return api.post('/' + resource, obj) as Promise<T>
 }
 
 export async function updateRecord<T = any>(resource: string, id: string, patch: object): Promise<T> {
+  assertWrite()
   return api.put(`/${resource}/${id}`, patch) as Promise<T>
 }
 
 export async function deleteRecord(resource: string, id: string): Promise<void> {
+  assertWrite()
   await api.del(`/${resource}/${id}`)
 }

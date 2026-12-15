@@ -8,6 +8,8 @@ import { Labeled } from './Customers'
 import { useToast } from '../components/ui/Toast'
 import { classNames } from '../lib/format'
 import { createRecord } from '../data'
+import { writeErrorMessage } from '../lib/errors'
+import WriteOnly from '../components/ui/WriteOnly'
 import {
   crmLeads as seedLeads, crmStages, type CrmStage, type CrmLead,
   accounts, contacts, salesTeam, verticals, getAccount, spName, inr, leadValue, dayDiff, dueTxt,
@@ -82,8 +84,8 @@ export default function SalesPipeline() {
       const seed = seedLeads.find((l) => l.id === id)
       if (seed) seed.stage = stage
       toast(`Moved to ${stage}`)
-    } catch {
-      toast('Could not move lead — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not move lead — check connection'), 'error')
     }
   }
 
@@ -110,8 +112,8 @@ export default function SalesPipeline() {
       setForm({ title: '', accountId: accounts[0]?.id ?? 'ACC-1', vertical: verticals[0] ?? 'HVAC & Building Services', value: '', ownerId: salesTeam[0]?.id ?? 'SP-1' })
       setAddOpen(false)
       toast(`Lead "${created.title}" created`)
-    } catch {
-      toast('Could not save — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not save — check connection'), 'error')
     } finally {
       setSaving(false)
     }
@@ -152,7 +154,7 @@ export default function SalesPipeline() {
           <option value="">All Salespeople</option>
           {salesTeam.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
-        <button className="btn-primary ml-auto" onClick={() => setAddOpen(true)}><Plus size={16} /> New Lead</button>
+        <WriteOnly><button className="btn-primary ml-auto" onClick={() => setAddOpen(true)}><Plus size={16} /> New Lead</button></WriteOnly>
       </div>
 
       {/* Board */}

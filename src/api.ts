@@ -3,30 +3,85 @@
 // vercel.json), so there is no mixed-content or CORS issue. Override the base
 // for local dev with VITE_API_URL (e.g. http://localhost:3001/api).
 const BASE = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/$/, '')
-// A write-role user (sales_manager) so the demo can create/edit/delete.
-const DEMO_EMAIL = import.meta.env.VITE_DEMO_EMAIL ?? 'manager@castlevalves.in'
-const DEMO_PASSWORD = import.meta.env.VITE_DEMO_PASSWORD ?? 'castle123'
 
-let token: string | null = typeof localStorage !== 'undefined' ? localStorage.getItem('cv_token') : null
+export const ROLES = [
+  'admin',
+  'sales_manager',
+  'regional_manager',
+  'sales_executive',
+  'accounts',
+  'operations',
+] as const
+export type Role = (typeof ROLES)[number]
 
-export async function login(email: string, password: string) {
+// Must mirror WRITE_ROLES in server/src/config.ts. The server is the authority;
+// this copy only decides what the UI offers, so a stale copy cannot grant access.
+export const WRITE_ROLES: Role[] = ['admin', 'sales_manager', 'regional_manager']
+
+export const ROLE_LABELS: Record<Role, string> = {
+  admin: 'Admin',
+  sales_manager: 'Sales Manager',
+  regional_manager: 'Regional Manager',
+  sales_executive: 'Sales Executive',
+  accounts: 'Accounts',
+  operations: 'Operations',
+}
+
+export interface AuthUser {
+  id: string
+  name: string
+  email: string
+  role: Role
+}
+
+const TOKEN_KEY = 'cv_token'
+
+function readToken(): string | null {
+  try { return localStorage.getItem(TOKEN_KEY) } catch { return null }
+}
+
+let token: string | null = readToken()
+
+// Set by the auth provider so an expired token drops the app back to the login
+// screen instead of silently re-authenticating as somebody else.
+let onUnauthorized: (() => void) | null = null
+export function setUnauthorizedHandler(fn: (() => void) | null): void {
+  onUnauthorized = fn
+}
+
+export class ApiError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
+export async function login(email: string, password: string): Promise<AuthUser> {
   const r = await fetch(`${BASE}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
   })
-  if (!r.ok) throw new Error(`login failed (${r.status})`)
-  const data = await r.json()
+  if (r.status === 401) throw new ApiError(401, 'Incorrect email or password.')
+  if (!r.ok) throw new ApiError(r.status, `Sign-in failed (${r.status}).`)
+  const data = (await r.json()) as { token: string; user: AuthUser }
   token = data.token
-  try { localStorage.setItem('cv_token', token!) } catch { /* ignore */ }
-  return data
+  try { localStorage.setItem(TOKEN_KEY, data.token) } catch { /* ignore */ }
+  return data.user
 }
 
-// Demo pitch: auto-login with a read-only user so the app loads DB data without
-// a login wall. Replace with a real login screen when needed.
-export async function ensureAuth(): Promise<void> {
-  if (token) return
-  await login(DEMO_EMAIL, DEMO_PASSWORD)
+// Who the stored token belongs to. Throws ApiError(401) when it is missing or
+// expired, which is how the app decides to show the login screen.
+export async function me(): Promise<AuthUser> {
+  if (!token) throw new ApiError(401, 'not signed in')
+  return request('GET', '/auth/me') as Promise<AuthUser>
+}
+
+export function logout(): void {
+  token = null
+  try { localStorage.removeItem(TOKEN_KEY) } catch { /* ignore */ }
 }
 
 async function request(method: string, path: string, body?: unknown): Promise<any> {
@@ -39,25 +94,22 @@ async function request(method: string, path: string, body?: unknown): Promise<an
     body: body ? JSON.stringify(body) : undefined,
   })
   if (r.status === 401) {
-    token = null
-    try { localStorage.removeItem('cv_token') } catch { /* ignore */ }
-    await ensureAuth()
-    return request(method, path, body)
+    logout()
+    onUnauthorized?.()
+    throw new ApiError(401, 'Your session has expired. Please sign in again.')
   }
-  if (!r.ok) throw new Error(`${method} ${path} → ${r.status}`)
+  if (r.status === 403) {
+    throw new ApiError(403, 'Your role does not allow that change.')
+  }
+  if (!r.ok) throw new ApiError(r.status, `${method} ${path} → ${r.status}`)
   if (r.status === 204) return null
   return r.json()
-}
-
-export function logout(): void {
-  token = null
-  try { localStorage.removeItem('cv_token') } catch { /* ignore */ }
 }
 
 export const api = {
   login,
   logout,
-  ensureAuth,
+  me,
   get: (path: string) => request('GET', path),
   post: (path: string, body: unknown) => request('POST', path, body),
   put: (path: string, body: unknown) => request('PUT', path, body),

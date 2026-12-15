@@ -9,6 +9,7 @@ import StatusBadge from '../components/ui/StatusBadge'
 import Modal from '../components/ui/Modal'
 import { Labeled } from './Customers'
 import { useToast } from '../components/ui/Toast'
+import { writeErrorMessage } from '../lib/errors'
 
 const channelIcon: Record<string, any> = { Email: Mail, Call: Phone, WhatsApp: MessageCircle, Meeting: Users }
 
@@ -36,8 +37,8 @@ export default function Communication() {
       setForm({ channel: 'Email', customer: '', subject: '', by: CURRENT_USER })
       setComposeOpen(false)
       toast(`${created.channel} logged for ${created.customer}`)
-    } catch {
-      toast('Could not save — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not save — check connection'), 'error')
     } finally {
       setSaving(false)
     }

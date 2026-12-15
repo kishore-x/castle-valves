@@ -9,6 +9,7 @@ import StatusBadge from '../components/ui/StatusBadge'
 import Modal from '../components/ui/Modal'
 import { Labeled } from './Customers'
 import { useToast } from '../components/ui/Toast'
+import { writeErrorMessage } from '../lib/errors'
 
 export default function Employees() {
   const [dept, setDept] = useState('')
@@ -37,8 +38,8 @@ export default function Employees() {
       setForm({ name: '', department: 'Sales', role: '', phone: '', region: 'North', manager: 'S. Kumar' })
       setAddOpen(false)
       toast(`Employee "${created.name}" added`)
-    } catch {
-      toast('Could not save — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not save — check connection'), 'error')
     } finally {
       setSaving(false)
     }

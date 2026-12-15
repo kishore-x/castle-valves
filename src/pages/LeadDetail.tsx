@@ -11,6 +11,8 @@ import {
 } from '../data/sales'
 import { getEnquiry, createRecord } from '../data'
 import { crmLeads } from '../data/sales'
+import { writeErrorMessage } from '../lib/errors'
+import WriteOnly from '../components/ui/WriteOnly'
 
 const ACT_ICON: Record<ActivityType, any> = {
   note: StickyNote, call: Phone, meeting: Users, task: CheckSquare, email: Mail, stage: RouteIcon, system: Cpu,
@@ -53,8 +55,8 @@ export default function LeadDetail() {
       const idx = crmLeads.findIndex((x) => x.id === updated.id)
       if (idx >= 0) crmLeads[idx] = updated
       toast(msg)
-    } catch {
-      toast('Could not save — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not save — check connection'), 'error')
     }
   }
 
@@ -132,7 +134,7 @@ export default function LeadDetail() {
           <section className="card">
             <div className="flex items-center justify-between px-4 py-3 border-b border-hair">
               <h2 className="font-bold text-ink text-[15px]">Lead details</h2>
-              <button className="btn-ghost h-8 !text-[13px]" onClick={() => persistLead({ ...lead, title: reqTitle.trim() || lead.title, value: Number(reqValue) || 0 }, 'Lead saved')}>Save</button>
+              <WriteOnly><button className="btn-ghost h-8 !text-[13px]" onClick={() => persistLead({ ...lead, title: reqTitle.trim() || lead.title, value: Number(reqValue) || 0 }, 'Lead saved')}>Save</button></WriteOnly>
             </div>
             <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="sm:col-span-2">
@@ -238,7 +240,7 @@ export default function LeadDetail() {
                   <input type="date" className="input !h-9 w-auto" value={actDue} onChange={(e) => setActDue(e.target.value)} />
                 )}
                 <span className="flex-1" />
-                <button className="btn-primary" onClick={addActivity}>Add</button>
+                <WriteOnly><button className="btn-primary" onClick={addActivity}>Add</button></WriteOnly>
               </div>
             </div>
           </section>

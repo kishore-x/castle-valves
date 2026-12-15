@@ -4,8 +4,11 @@
     {
       "name": "castle-valves",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
-      "cwd": "/Users/kishorekv/castle-valves",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "cwd": "/home/kv/Projects/ClickField/castle-valves",
       "port": 4600
     }
   ]

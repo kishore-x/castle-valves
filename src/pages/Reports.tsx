@@ -38,6 +38,7 @@ export default function Reports() {
   return (
     <div className="animate-fade">
       <PageHeader title="Reports & Analytics" subtitle="Sales, project, regional and conversion analytics"
+        actionsNeedWrite={false}
         actions={<button className="btn-primary" onClick={exportCsv}><Download size={16} /> Export</button>} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-4">

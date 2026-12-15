@@ -8,6 +8,7 @@ import DataTable from '../components/ui/DataTable'
 import type { Column } from '../components/ui/DataTable'
 import StatusBadge from '../components/ui/StatusBadge'
 import { useToast } from '../components/ui/Toast'
+import { writeErrorMessage } from '../lib/errors'
 
 export default function ConsultantApproval() {
   const [params] = useSearchParams()
@@ -22,8 +23,8 @@ export default function ConsultantApproval() {
       Object.assign(r, updated)
       setVersion((v) => v + 1)
       toast(`${r.name} ${decision.toLowerCase()}`, decision === 'Rejected' ? 'info' : 'success')
-    } catch {
-      toast('Could not update — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not update — check connection'), 'error')
     }
   }
 

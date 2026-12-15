@@ -1,21 +1,28 @@
 import type { ReactNode } from 'react'
+import { useCanWrite } from '../../auth'
 
 export default function PageHeader({
   title,
   subtitle,
   actions,
+  // Page actions are assumed to create or change records, so they are hidden
+  // from roles the server would 403. Set false for read-only actions (export).
+  actionsNeedWrite = true,
 }: {
   title: string
   subtitle?: string
   actions?: ReactNode
+  actionsNeedWrite?: boolean
 }) {
+  const canWrite = useCanWrite()
+  const showActions = actions && (canWrite || !actionsNeedWrite)
   return (
     <div className="flex flex-wrap items-end justify-between gap-3 mb-5">
       <div>
         <h1 className="text-[30px] font-extrabold text-ink tracking-[-0.025em] leading-[1.1]">{title}</h1>
         {subtitle && <p className="text-[15px] text-[#3f4349] mt-1.5">{subtitle}</p>}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {showActions && <div className="flex items-center gap-2">{actions}</div>}
     </div>
   )
 }

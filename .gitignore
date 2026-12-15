@@ -28,3 +28,8 @@ dist-ssr
 *.sln
 *.sw?
 .vercel
+
+# Local-only: tester credentials and scratch output (public repo)
+TESTER-ACCESS.txt
+HANDOFF-cicd.md
+graphify-out/

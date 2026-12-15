@@ -8,6 +8,8 @@ import { useToast } from '../components/ui/Toast'
 import { classNames } from '../lib/format'
 import { communications, CURRENT_USER, createRecord, type CommMessage } from '../data'
 import { drafts as seedDrafts, type Draft, type DraftStatus } from '../data/sales'
+import { writeErrorMessage } from '../lib/errors'
+import WriteOnly from '../components/ui/WriteOnly'
 
 const tabs: DraftStatus[] = ['Pending Approval', 'Sent', 'Rejected', 'Cancelled']
 
@@ -50,8 +52,8 @@ export default function Approvals() {
           date: new Date().toISOString().slice(0, 10),
         })
         communications.unshift(created)
-      } catch {
-        toast('Could not send — check connection', 'info')
+      } catch (err) {
+        toast(writeErrorMessage(err, 'Could not send — check connection'), 'error')
         return
       }
     }
@@ -163,7 +165,7 @@ export default function Approvals() {
               )}
 
               {editable ? (
-                <div className="flex items-center gap-2 pt-1">
+                <WriteOnly><div className="flex items-center gap-2 pt-1">
                   <button className="btn-ghost !text-brand-red hover:!bg-brand-red/5" onClick={() => setStatus('Rejected', 'Draft rejected')}>
                     <X size={15} /> Reject
                   </button>
@@ -172,7 +174,7 @@ export default function Approvals() {
                   <button className="btn-primary" onClick={() => setStatus('Sent', 'Email approved and sent')}>
                     <Send size={15} /> Approve &amp; send
                   </button>
-                </div>
+                </div></WriteOnly>
               ) : (
                 <div className="flex items-start gap-2 text-2xs text-ink-soft">
                   <Info size={13} className="mt-0.5 shrink-0" /> This draft is {sel.status.toLowerCase()} and can no longer be edited.

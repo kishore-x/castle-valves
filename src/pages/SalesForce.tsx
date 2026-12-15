@@ -6,6 +6,7 @@ import EmptyState from '../components/ui/EmptyState'
 import { useToast } from '../components/ui/Toast'
 import { salesEnquiries, salesTeam, assignmentHistory, updateRecord, type Enquiry } from '../data'
 import { initials } from '../data/sales'
+import { writeErrorMessage } from '../lib/errors'
 
 function MiniCard({ e, onOpen, assign, onAssign }: { e: Enquiry; onOpen: () => void; assign?: boolean; onAssign?: (e: Enquiry, salesperson: string) => void }) {
   return (
@@ -52,8 +53,8 @@ export default function SalesForce() {
       setHistory((h) => [{ when: 'Just now', enquiry: e.id, from: e.salesperson || 'Unassigned', to: salesperson, method: 'Manual', by: 'S. Kumar', reason: 'Queue assignment' }, ...h])
       setVersion((v) => v + 1)
       toast(`Assigned ${e.id} to ${salesperson}`)
-    } catch {
-      toast('Could not assign — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not assign — check connection'), 'error')
     }
   }
 

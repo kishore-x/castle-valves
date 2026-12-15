@@ -10,6 +10,7 @@ import StatusBadge from '../components/ui/StatusBadge'
 import Modal from '../components/ui/Modal'
 import { Labeled } from './Customers'
 import { useToast } from '../components/ui/Toast'
+import { writeErrorMessage } from '../lib/errors'
 
 export default function SalesEnquiry() {
   const [status, setStatus] = useState('')
@@ -49,8 +50,8 @@ export default function SalesEnquiry() {
       setForm({ customer: '', industry: 'HVAC & Building Services', product: '', value: '', salesperson: '' })
       setAddOpen(false)
       toast(`Enquiry ${created.id} created`)
-    } catch {
-      toast('Could not save — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not save — check connection'), 'error')
     } finally {
       setSaving(false)
     }

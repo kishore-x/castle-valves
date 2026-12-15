@@ -7,6 +7,8 @@ import { useToast } from '../components/ui/Toast'
 import { classNames } from '../lib/format'
 import { createRecord, salesTeam } from '../data'
 import { routingRules, fallbackPerson, salesEnquiries, verticals, type RoutingRule } from '../data/sales'
+import { writeErrorMessage } from '../lib/errors'
+import WriteOnly from '../components/ui/WriteOnly'
 
 function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -34,8 +36,8 @@ export default function RoutingRules() {
       const item = routingRules.find((x) => x.id === r.id)
       if (item) item.active = v
       toast(v ? 'Rule enabled' : 'Rule disabled')
-    } catch {
-      toast('Could not update — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not update — check connection'), 'error')
     }
   }
 
@@ -56,8 +58,8 @@ export default function RoutingRules() {
       setRules((rs) => [...rs, created])
       setAddOpen(false)
       toast(`Rule added for ${created.industry}`)
-    } catch {
-      toast('Could not save — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not save — check connection'), 'error')
     } finally {
       setSaving(false)
     }
@@ -74,7 +76,7 @@ export default function RoutingRules() {
         <section className="card">
           <div className="flex items-center justify-between px-4 py-3 border-b border-hair">
             <h2 className="font-bold text-ink text-[15px]">Routing rules</h2>
-            <button className="btn-ghost h-8 !text-[13px]" onClick={() => setAddOpen(true)}><Plus size={14} /> Add rule</button>
+            <WriteOnly><button className="btn-ghost h-8 !text-[13px]" onClick={() => setAddOpen(true)}><Plus size={14} /> Add rule</button></WriteOnly>
           </div>
           <table className="w-full">
             <thead>

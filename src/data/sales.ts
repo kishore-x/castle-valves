@@ -22,14 +22,7 @@ export function inr(n?: number): string {
   return `₹${n.toLocaleString('en-IN')}`
 }
 
-export function initials(name: string): string {
-  return String(name || '?')
-    .split(/\s+/)
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
-}
+export { initials } from '../lib/format'
 
 export function dayDiff(due?: string): number | null {
   if (!due) return null

@@ -6,6 +6,8 @@ import { Labeled } from './Customers'
 import { appSettings, createRecord } from '../data'
 import { useToast } from '../components/ui/Toast'
 import { classNames } from '../lib/format'
+import { writeErrorMessage } from '../lib/errors'
+import WriteOnly from '../components/ui/WriteOnly'
 
 const tabs = [
   { key: 'company', label: 'Company', icon: Building2 },
@@ -61,8 +63,8 @@ export default function Settings() {
     try {
       await createRecord('app_settings', { id, ...payload })
       toast(msg)
-    } catch {
-      toast('Could not save — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not save — check connection'), 'error')
     }
   }
 
@@ -91,7 +93,7 @@ export default function Settings() {
                 <L label="Currency"><select className="input" value={company.currency} onChange={(e) => setCompany({ ...company, currency: e.target.value })}><option>₹ INR</option><option>$ USD</option></select></L>
               </div>
               <L label="Registered Address"><textarea className="input" rows={3} value={company.address} onChange={(e) => setCompany({ ...company, address: e.target.value })} /></L>
-              <button className="btn-primary" type="submit">Save Changes</button>
+              <WriteOnly><button className="btn-primary" type="submit">Save Changes</button></WriteOnly>
             </form>
           )}
 
@@ -129,7 +131,7 @@ export default function Settings() {
                   ))}
                 </tbody>
               </table>
-              <button onClick={() => saveSection('permissions', { matrix: permMatrix }, 'Permissions updated')} className="btn-primary mt-4">Save Permissions</button>
+              <WriteOnly><button onClick={() => saveSection('permissions', { matrix: permMatrix }, 'Permissions updated')} className="btn-primary mt-4">Save Permissions</button></WriteOnly>
             </div>
           )}
 
@@ -155,7 +157,7 @@ export default function Settings() {
               <L label="Default Landing Page"><select className="input" value={appPrefs.landing} onChange={(e) => setAppPrefs({ ...appPrefs, landing: e.target.value })}><option>Dashboard</option><option>Sales Pipeline</option><option>Tasks</option></select></L>
               <L label="Date Format"><select className="input" value={appPrefs.dateFormat} onChange={(e) => setAppPrefs({ ...appPrefs, dateFormat: e.target.value })}><option>DD/MM/YYYY</option><option>MM/DD/YYYY</option></select></L>
               <L label="Records per page"><select className="input" value={appPrefs.pageSize} onChange={(e) => setAppPrefs({ ...appPrefs, pageSize: e.target.value })}><option>8</option><option>15</option><option>25</option></select></L>
-              <button onClick={() => saveSection('app', appPrefs, 'Settings saved')} className="btn-primary">Save</button>
+              <WriteOnly><button onClick={() => saveSection('app', appPrefs, 'Settings saved')} className="btn-primary">Save</button></WriteOnly>
             </div>
           )}
         </div>

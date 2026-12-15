@@ -9,6 +9,7 @@ import ProgressBar from '../components/ui/ProgressBar'
 import Modal from '../components/ui/Modal'
 import { Labeled } from './Customers'
 import { useToast } from '../components/ui/Toast'
+import { writeErrorMessage } from '../lib/errors'
 
 export default function TargetManagement() {
   const [region, setRegion] = useState('')
@@ -40,8 +41,8 @@ export default function TargetManagement() {
       setForm({ owner: '', period: 'Dec 2026', region: 'North', target: '', achieved: '0' })
       setAddOpen(false)
       toast(`Target set for ${created.owner}`)
-    } catch {
-      toast('Could not save — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not save — check connection'), 'error')
     } finally {
       setSaving(false)
     }

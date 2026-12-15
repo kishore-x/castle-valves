@@ -12,6 +12,8 @@ import Modal from '../components/ui/Modal'
 import { useToast } from '../components/ui/Toast'
 import EmptyState from '../components/ui/EmptyState'
 import { classNames } from '../lib/format'
+import { writeErrorMessage } from '../lib/errors'
+import WriteOnly from '../components/ui/WriteOnly'
 
 // Shivam-style timeline: a small coloured dot keyed by event kind.
 const dotColor: Record<string, string> = {
@@ -54,8 +56,8 @@ export default function EnquiryDetail() {
       Object.assign(enq, updated)
       setVersion((v) => v + 1)
       toast(msg, tone)
-    } catch {
-      toast('Could not update — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not update — check connection'), 'error')
     }
   }
 
@@ -72,8 +74,8 @@ export default function EnquiryDetail() {
       })
       communications.unshift(created)
       toast(msg)
-    } catch {
-      toast('Could not log communication — check connection', 'info')
+    } catch (err) {
+      toast(writeErrorMessage(err, 'Could not log communication — check connection'), 'error')
     }
   }
 
@@ -245,16 +247,18 @@ export default function EnquiryDetail() {
                     <span className="font-semibold text-ink">Reason:</span> {enq.assignReason}{' '}
                     <span className="chip bg-[#eceff4] text-[#5a6578] border-[#dde2ea] ml-1">{enq.assignMethod}</span>
                   </p>
-                  <button onClick={() => setReassignOpen(true)} className="btn-ghost w-full mt-3 justify-center">
-                    <UserCog size={14} /> Reassign
-                  </button>
+                  <WriteOnly>
+                    <button onClick={() => setReassignOpen(true)} className="btn-ghost w-full mt-3 justify-center">
+                      <UserCog size={14} /> Reassign
+                    </button>
+                  </WriteOnly>
                 </>
               ) : (
                 <div className="text-center py-2">
                   <Flag size={20} className="text-brand-orange mx-auto mb-2" />
                   <p className="text-sm font-semibold text-ink">Unassigned</p>
                   <p className="text-xs text-ink-soft mt-0.5 mb-3">{enq.assignReason}</p>
-                  <button onClick={() => setReassignOpen(true)} className="btn-primary w-full justify-center">Assign salesperson</button>
+                  <WriteOnly><button onClick={() => setReassignOpen(true)} className="btn-primary w-full justify-center">Assign salesperson</button></WriteOnly>
                 </div>
               )}
 
@@ -362,8 +366,8 @@ export default function EnquiryDetail() {
             }
             setEditCustOpen(false)
             toast('Customer updated')
-          } catch {
-            toast('Could not save — check connection', 'info')
+          } catch (err) {
+            toast(writeErrorMessage(err, 'Could not save — check connection'), 'error')
           }
         }}>Save</button></>}>
         <div className="space-y-3.5">
