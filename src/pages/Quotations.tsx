@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Plus, Download } from 'lucide-react'
-import { quotations, sampleQuotationItems } from '../data'
+import { quotations, sampleQuotationItems, createRecord, updateRecord } from '../data'
 import type { Quotation } from '../data'
 import PageHeader, { StatCard } from '../components/ui/PageHeader'
 import DataTable from '../components/ui/DataTable'
 import type { Column } from '../components/ui/DataTable'
 import StatusBadge from '../components/ui/StatusBadge'
 import Drawer from '../components/ui/Drawer'
+import Modal from '../components/ui/Modal'
+import { Labeled } from './Customers'
 import { useToast } from '../components/ui/Toast'
 import { formatINR } from '../lib/format'
 
@@ -15,8 +17,57 @@ export default function Quotations() {
   const [params] = useSearchParams()
   const [status, setStatus] = useState(params.get('status') ?? '')
   const [selected, setSelected] = useState<Quotation | null>(null)
+  const [addOpen, setAddOpen] = useState(false)
+  const [version, setVersion] = useState(0)
+  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState({ customer: '', project: '', amount: '', status: 'Draft' as Quotation['status'] })
   const toast = useToast()
-  const rows = useMemo(() => (status ? quotations.filter((q) => q.status === status || (status === 'Pending' && q.status === 'Pending')) : quotations), [status])
+  const rows = useMemo(() => (status ? quotations.filter((q) => q.status === status || (status === 'Pending' && q.status === 'Pending')) : quotations), [status, version])
+
+  async function handleCreate() {
+    if (!form.customer.trim() || !form.project.trim()) return toast('Customer and project are required', 'info')
+    const num = Number(form.amount) || 0
+    const gstVal = Math.round(num * 0.18 * 100) / 100
+    const totVal = Math.round((num + gstVal) * 100) / 100
+    setSaving(true)
+    try {
+      const created = await createRecord<Quotation>('quotations', {
+        id: `QT-${2050 + quotations.length}`,
+        customer: form.customer.trim(),
+        project: form.project.trim(),
+        amount: num ? `₹${num} L` : '—',
+        gst: num ? `₹${gstVal} L` : '—',
+        total: num ? `₹${totVal} L` : '—',
+        status: form.status,
+        date: new Date().toISOString().slice(0, 10),
+      })
+      quotations.unshift(created)
+      setVersion((v) => v + 1)
+      setForm({ customer: '', project: '', amount: '', status: 'Draft' })
+      setAddOpen(false)
+      toast(`Quotation ${created.id} created`)
+    } catch {
+      toast('Could not save — check connection', 'info')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleApprove() {
+    if (!selected) return
+    setSaving(true)
+    try {
+      const updated = await updateRecord<Quotation>('quotations', selected.id, { status: 'Approved' })
+      Object.assign(selected, updated)
+      setVersion((v) => v + 1)
+      setSelected(null)
+      toast(`Quotation ${selected.id} approved`)
+    } catch {
+      toast('Could not approve — check connection', 'info')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   const subtotal = sampleQuotationItems.reduce((s, i) => s + i.qty * i.rate, 0)
   const gst = subtotal * 0.18
@@ -36,7 +87,7 @@ export default function Quotations() {
   return (
     <div className="animate-fade">
       <PageHeader title="Quotations" subtitle="Create, approve and export customer quotations"
-        actions={<button className="btn-primary" onClick={() => toast('Quotation builder (demo)')}><Plus size={16} /> New Quotation</button>} />
+        actions={<button className="btn-primary" onClick={() => setAddOpen(true)}><Plus size={16} /> New Quotation</button>} />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-4">
         <StatCard label="Total" value={quotations.length} tone="purple" />
         <StatCard label="Pending" value={quotations.filter((q) => q.status === 'Pending').length} tone="orange" />
@@ -48,7 +99,7 @@ export default function Quotations() {
         onRowClick={setSelected} />
 
       <Drawer open={!!selected} onClose={() => setSelected(null)} title={selected?.id ?? ''} subtitle={selected ? `${selected.customer} · ${selected.project}` : ''}
-        footer={<><button className="btn-ghost" onClick={() => { window.print() }}><Download size={15} /> Export PDF</button><button className="btn-primary" onClick={() => { toast('Quotation approved'); setSelected(null) }}>Approve</button></>}>
+        footer={<><button className="btn-ghost" onClick={() => { window.print() }}><Download size={15} /> Export PDF</button><button className="btn-primary disabled:opacity-50" disabled={saving || selected?.status === 'Approved'} onClick={handleApprove}>{saving ? 'Approving…' : selected?.status === 'Approved' ? 'Approved' : 'Approve'}</button></>}>
         {selected && (
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -80,6 +131,18 @@ export default function Quotations() {
           </div>
         )}
       </Drawer>
+
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="New Quotation"
+        footer={<><button className="btn-ghost" onClick={() => setAddOpen(false)}>Cancel</button><button className="btn-primary disabled:opacity-50" disabled={saving} onClick={handleCreate}>{saving ? 'Saving…' : 'Create Quotation'}</button></>}>
+        <div className="space-y-3.5">
+          <Labeled label="Customer *"><input className="input" value={form.customer} onChange={(e) => setForm({ ...form, customer: e.target.value })} placeholder="Customer name" /></Labeled>
+          <Labeled label="Project *"><input className="input" value={form.project} onChange={(e) => setForm({ ...form, project: e.target.value })} placeholder="Project name" /></Labeled>
+          <div className="grid grid-cols-2 gap-3">
+            <Labeled label="Base Amount (₹ Lakhs)"><input type="number" className="input" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="e.g. 50" /></Labeled>
+            <Labeled label="Status"><select className="input" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as Quotation['status'] })}><option>Draft</option><option>Pending</option><option>Sent</option></select></Labeled>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

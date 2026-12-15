@@ -4,11 +4,10 @@ import PageHeader from '../components/ui/PageHeader'
 import StatusBadge from '../components/ui/StatusBadge'
 import EmptyState from '../components/ui/EmptyState'
 import { useToast } from '../components/ui/Toast'
-import { salesEnquiries, salesTeam, assignmentHistory, type Enquiry } from '../data'
+import { salesEnquiries, salesTeam, assignmentHistory, updateRecord, type Enquiry } from '../data'
 import { initials } from '../data/sales'
 
-function MiniCard({ e, onOpen, assign }: { e: Enquiry; onOpen: () => void; assign?: boolean }) {
-  const toast = useToast()
+function MiniCard({ e, onOpen, assign, onAssign }: { e: Enquiry; onOpen: () => void; assign?: boolean; onAssign?: (e: Enquiry, salesperson: string) => void }) {
   return (
     <div onClick={onOpen} className="rounded-md border border-hair bg-white p-2.5 shadow-card cursor-pointer hover:border-navy-800/40">
       <div className="flex items-center gap-2">
@@ -22,7 +21,7 @@ function MiniCard({ e, onOpen, assign }: { e: Enquiry; onOpen: () => void; assig
         <div className="mt-2" onClick={(ev) => ev.stopPropagation()}>
           <select
             defaultValue=""
-            onChange={(ev) => ev.target.value && toast(`Assigned to ${ev.target.value}`)}
+            onChange={(ev) => ev.target.value && onAssign?.(e, ev.target.value)}
             className="input !h-8 text-[12.5px]"
           >
             <option value="">Assign to…</option>
@@ -36,9 +35,27 @@ function MiniCard({ e, onOpen, assign }: { e: Enquiry; onOpen: () => void; assig
 
 export default function SalesForce() {
   const navigate = useNavigate()
+  const toast = useToast()
+  const [, setVersion] = useState(0)
   const open = (id: string) => navigate(`/sales-enquiry/${id}`)
   const unassigned = salesEnquiries.filter((e) => !e.assigned)
-  const [history] = useState(assignmentHistory)
+  const [history, setHistory] = useState(assignmentHistory)
+
+  async function handleAssign(e: Enquiry, salesperson: string) {
+    try {
+      const updated = await updateRecord<Enquiry>('sales_enquiries', e.id, {
+        assigned: true,
+        salesperson,
+        status: e.status === 'Manual Review' ? 'Open' : e.status,
+      })
+      Object.assign(e, updated)
+      setHistory((h) => [{ when: 'Just now', enquiry: e.id, from: e.salesperson || 'Unassigned', to: salesperson, method: 'Manual', by: 'S. Kumar', reason: 'Queue assignment' }, ...h])
+      setVersion((v) => v + 1)
+      toast(`Assigned ${e.id} to ${salesperson}`)
+    } catch {
+      toast('Could not assign — check connection', 'info')
+    }
+  }
 
   return (
     <div className="animate-fade">
@@ -59,7 +76,7 @@ export default function SalesForce() {
             </div>
           </div>
           <div className="space-y-2">
-            {unassigned.length ? unassigned.map((e) => <MiniCard key={e.id} e={e} onOpen={() => open(e.id)} assign />) : <p className="text-2xs text-ink-soft px-1">Queue is clear.</p>}
+            {unassigned.length ? unassigned.map((e) => <MiniCard key={e.id} e={e} onOpen={() => open(e.id)} assign onAssign={handleAssign} />) : <p className="text-2xs text-ink-soft px-1">Queue is clear.</p>}
           </div>
         </div>
 

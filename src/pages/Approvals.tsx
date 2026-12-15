@@ -6,6 +6,7 @@ import StatusBadge from '../components/ui/StatusBadge'
 import EmptyState from '../components/ui/EmptyState'
 import { useToast } from '../components/ui/Toast'
 import { classNames } from '../lib/format'
+import { communications, CURRENT_USER, createRecord, type CommMessage } from '../data'
 import { drafts as seedDrafts, type Draft, type DraftStatus } from '../data/sales'
 
 const tabs: DraftStatus[] = ['Pending Approval', 'Sent', 'Rejected', 'Cancelled']
@@ -36,9 +37,25 @@ export default function Approvals() {
   }
 
   const pick = (id: string) => setSelId(id)
-  const setStatus = (status: DraftStatus, msg: string) => {
+  const setStatus = async (status: DraftStatus, msg: string) => {
     if (!sel) return
-    setDrafts((ds) => ds.map((d) => (d.id === sel.id ? { ...d, status, approvedBy: status === 'Sent' ? 'S. Kumar' : d.approvedBy } : d)))
+    if (status === 'Sent') {
+      try {
+        const created = await createRecord<CommMessage>('communications', {
+          id: `CM-${Date.now()}`,
+          channel: 'Email',
+          customer: sel.to,
+          subject,
+          by: CURRENT_USER,
+          date: new Date().toISOString().slice(0, 10),
+        })
+        communications.unshift(created)
+      } catch {
+        toast('Could not send — check connection', 'info')
+        return
+      }
+    }
+    setDrafts((ds) => ds.map((d) => (d.id === sel.id ? { ...d, status, to, subject, body, approvedBy: status === 'Sent' ? CURRENT_USER : d.approvedBy } : d)))
     toast(msg)
   }
 
@@ -151,7 +168,7 @@ export default function Approvals() {
                     <X size={15} /> Reject
                   </button>
                   <span className="flex-1" />
-                  <button className="btn-ghost" onClick={() => toast('Draft saved')}>Save changes</button>
+                  <button className="btn-ghost" onClick={() => { if (sel) setDrafts((ds) => ds.map((d) => (d.id === sel.id ? { ...d, to, subject, body } : d))); toast('Draft saved') }}>Save changes</button>
                   <button className="btn-primary" onClick={() => setStatus('Sent', 'Email approved and sent')}>
                     <Send size={15} /> Approve &amp; send
                   </button>

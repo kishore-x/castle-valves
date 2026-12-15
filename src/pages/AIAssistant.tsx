@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Bot, Send, Sparkles, User } from 'lucide-react'
 import { aiAnswer, aiSuggestions } from '../data'
+import { api } from '../api'
 
 interface Msg {
   role: 'user' | 'ai'
@@ -31,15 +32,19 @@ export default function AIAssistant() {
     endRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, typing])
 
-  const ask = (q: string) => {
+  const ask = async (q: string) => {
     if (!q.trim()) return
     setMessages((m) => [...m, { role: 'user', text: q }])
     setInput('')
     setTyping(true)
-    setTimeout(() => {
+    try {
+      const res = await api.post('/ai/ask', { q })
+      setMessages((m) => [...m, { role: 'ai', text: res?.answer ?? aiAnswer(q) }])
+    } catch {
       setMessages((m) => [...m, { role: 'ai', text: aiAnswer(q) }])
+    } finally {
       setTyping(false)
-    }, 650)
+    }
   }
 
   return (

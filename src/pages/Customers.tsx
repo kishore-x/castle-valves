@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Plus, Phone, MapPin, Building2, UserRound } from 'lucide-react'
-import { customers, createRecord } from '../data'
+import { customers, createRecord, updateRecord } from '../data'
 import type { Customer } from '../data'
 import PageHeader, { StatCard } from '../components/ui/PageHeader'
 import DataTable from '../components/ui/DataTable'
@@ -16,6 +16,7 @@ export default function Customers() {
   const [category, setCategory] = useState(params.get('category') ?? '')
   const [selected, setSelected] = useState<Customer | null>(null)
   const [addOpen, setAddOpen] = useState(false)
+  const [editing, setEditing] = useState<Customer | null>(null)
   const [version, setVersion] = useState(0)
   const toast = useToast()
 
@@ -43,6 +44,26 @@ export default function Customers() {
       toast(`${created.name} added`)
     } catch {
       toast('Could not save — check connection', 'info')
+    }
+  }
+
+  async function handleUpdate(d: NewCustomer) {
+    if (!editing) return
+    try {
+      const updated = await updateRecord<Customer>('customers', editing.id, {
+        name: d.name.trim(),
+        category: d.category,
+        city: d.city.trim(),
+        contact: d.contact.trim() || '—',
+        phone: d.phone.trim() || '—',
+      })
+      Object.assign(editing, updated)
+      setVersion((v) => v + 1)
+      setEditing(null)
+      setSelected(null)
+      toast(`${updated.name} updated`)
+    } catch {
+      toast('Could not update — check connection', 'info')
     }
   }
 
@@ -100,7 +121,7 @@ export default function Customers() {
         footer={
           <>
             <button className="btn-ghost" onClick={() => setSelected(null)}>Close</button>
-            <button className="btn-primary" onClick={() => { toast('Customer record updated'); setSelected(null) }}>Edit Customer</button>
+            <button className="btn-primary" onClick={() => setEditing(selected)}>Edit Customer</button>
           </>
         }
       >
@@ -140,8 +161,9 @@ export default function Customers() {
         )}
       </Drawer>
 
-      {/* Add modal */}
-      <AddCustomerModal open={addOpen} onClose={() => setAddOpen(false)} onSave={handleCreate} />
+      {/* Add / Edit modal */}
+      <CustomerModal open={addOpen} onClose={() => setAddOpen(false)} onSave={handleCreate} />
+      <CustomerModal open={!!editing} initial={editing ?? undefined} onClose={() => setEditing(null)} onSave={handleUpdate} />
     </div>
   )
 }
@@ -157,13 +179,20 @@ function Field({ icon, label, value }: { icon: React.ReactNode; label: string; v
 
 export type NewCustomer = { name: string; category: Customer['category']; city: string; contact: string; phone: string }
 
-function AddCustomerModal({ open, onClose, onSave }: { open: boolean; onClose: () => void; onSave: (d: NewCustomer) => void | Promise<void> }) {
-  const [name, setName] = useState('')
-  const [category, setCategory] = useState<Customer['category']>('Consultant')
-  const [city, setCity] = useState('')
-  const [contact, setContact] = useState('')
-  const [phone, setPhone] = useState('')
+function CustomerModal({ open, initial, onClose, onSave }: { open: boolean; initial?: Customer; onClose: () => void; onSave: (d: NewCustomer) => void | Promise<void> }) {
+  const [name, setName] = useState(initial?.name ?? '')
+  const [category, setCategory] = useState<Customer['category']>(initial?.category ?? 'Consultant')
+  const [city, setCity] = useState(initial?.city ?? '')
+  const [contact, setContact] = useState(initial?.contact === '—' ? '' : (initial?.contact ?? ''))
+  const [phone, setPhone] = useState(initial?.phone === '—' ? '' : (initial?.phone ?? ''))
   const [saving, setSaving] = useState(false)
+  useEffect(() => {
+    setName(initial?.name ?? '')
+    setCategory(initial?.category ?? 'Consultant')
+    setCity(initial?.city ?? '')
+    setContact(initial?.contact === '—' ? '' : (initial?.contact ?? ''))
+    setPhone(initial?.phone === '—' ? '' : (initial?.phone ?? ''))
+  }, [initial, open])
   const valid = name.trim() && city.trim()
   async function submit() {
     setSaving(true)
@@ -177,7 +206,7 @@ function AddCustomerModal({ open, onClose, onSave }: { open: boolean; onClose: (
     <Modal
       open={open}
       onClose={onClose}
-      title="Add Customer"
+      title={initial ? 'Edit Customer' : 'Add Customer'}
       footer={
         <>
           <button className="btn-ghost" onClick={onClose}>Cancel</button>

@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import PageHeader from '../components/ui/PageHeader'
+import Modal from '../components/ui/Modal'
+import { Labeled } from './Customers'
 import { useToast } from '../components/ui/Toast'
 import { classNames } from '../lib/format'
-import { salesTeam, salesEnquiries } from '../data'
+import { salesTeam, salesEnquiries, createRecord, updateRecord } from '../data'
 import { routingRules, initials } from '../data/sales'
 
 function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
@@ -20,14 +22,57 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
 export default function Salespersons() {
   const toast = useToast()
   const [team, setTeam] = useState(salesTeam.map((s) => ({ ...s })))
+  const [addOpen, setAddOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState({ name: '', email: '', phone: '' })
 
-  const setActive = (id: string, v: boolean) => {
-    setTeam((t) => t.map((s) => (s.id === id ? { ...s, active: v } : s)))
-    toast(v ? 'Enabled' : 'Disabled')
+  const setActive = async (id: string, v: boolean) => {
+    try {
+      await updateRecord('sales_team', id, { active: v })
+      setTeam((t) => t.map((s) => (s.id === id ? { ...s, active: v } : s)))
+      const item = salesTeam.find((s) => s.id === id)
+      if (item) item.active = v
+      toast(v ? 'Enabled' : 'Disabled')
+    } catch {
+      toast('Could not update — check connection', 'info')
+    }
   }
-  const setFallback = (id: string, v: boolean) => {
-    setTeam((t) => t.map((s) => ({ ...s, fallback: s.id === id ? v : v ? false : s.fallback })))
-    toast('Fallback updated')
+  const setFallback = async (id: string, v: boolean) => {
+    try {
+      const updates = team
+        .filter((s) => s.id === id || (v && s.fallback))
+        .map((s) => updateRecord('sales_team', s.id, { fallback: s.id === id ? v : false }))
+      await Promise.all(updates)
+      setTeam((t) => t.map((s) => ({ ...s, fallback: s.id === id ? v : v ? false : s.fallback })))
+      for (const s of salesTeam) s.fallback = s.id === id ? v : v ? false : s.fallback
+      toast('Fallback updated')
+    } catch {
+      toast('Could not update — check connection', 'info')
+    }
+  }
+
+  async function handleCreate() {
+    if (!form.name.trim() || !form.email.trim()) return toast('Name and email are required', 'info')
+    setSaving(true)
+    try {
+      const created = await createRecord('sales_team', {
+        id: `SP-${salesTeam.length + 1}`,
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim() || '—',
+        active: true,
+        fallback: false,
+      })
+      salesTeam.push(created)
+      setTeam((t) => [...t, created])
+      setForm({ name: '', email: '', phone: '' })
+      setAddOpen(false)
+      toast(`Salesperson "${created.name}" added`)
+    } catch {
+      toast('Could not save — check connection', 'info')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -35,7 +80,7 @@ export default function Salespersons() {
       <PageHeader
         title="Salespersons"
         subtitle="People who receive routed enquiries. Disable to stop new assignments; the fallback person receives enquiries with no matching rule."
-        actions={<button className="btn-primary" onClick={() => toast('Add salesperson (demo)')}><Plus size={16} /> Add salesperson</button>}
+        actions={<button className="btn-primary" onClick={() => setAddOpen(true)}><Plus size={16} /> Add salesperson</button>}
       />
 
       <div className="card overflow-hidden">
@@ -78,6 +123,15 @@ export default function Salespersons() {
           </tbody>
         </table>
       </div>
+
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add Salesperson"
+        footer={<><button className="btn-ghost" onClick={() => setAddOpen(false)}>Cancel</button><button className="btn-primary disabled:opacity-50" disabled={saving} onClick={handleCreate}>{saving ? 'Saving…' : 'Add Salesperson'}</button></>}>
+        <div className="space-y-3.5">
+          <Labeled label="Full Name *"><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Rohan Mehta" /></Labeled>
+          <Labeled label="Email *"><input type="email" className="input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="rohan@castlevalves.in" /></Labeled>
+          <Labeled label="Phone"><input className="input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="+91 …" /></Labeled>
+        </div>
+      </Modal>
     </div>
   )
 }

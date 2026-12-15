@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
-import { leads, createRecord } from '../data'
-import type { Lead } from '../data'
+import { leads, projects, createRecord, updateRecord } from '../data'
+import type { Lead, Project } from '../data'
 import PageHeader, { StatCard } from '../components/ui/PageHeader'
 import DataTable from '../components/ui/DataTable'
 import type { Column } from '../components/ui/DataTable'
@@ -41,6 +41,33 @@ export default function Leads() {
       toast(`Lead "${created.name}" created`)
     } catch {
       toast('Could not save — check connection', 'info')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function convertToProject(lead: Lead) {
+    setSaving(true)
+    try {
+      const created = await createRecord<Project>('projects', {
+        name: `${lead.company} – Valve Project`,
+        customer: lead.company,
+        type: 'HVAC',
+        value: lead.value,
+        consultant: 'TBD',
+        salesperson: lead.assignedTo,
+        stage: 'Enquiry',
+        status: 'Pending',
+        closure: lead.followUp,
+      })
+      projects.unshift(created)
+      const updatedLead = await updateRecord<Lead>('leads', lead.id, { status: 'Converted' })
+      Object.assign(lead, updatedLead)
+      setVersion((v) => v + 1)
+      setSelected(null)
+      toast(`Lead converted to project "${created.name}"`)
+    } catch {
+      toast('Could not convert lead — check connection', 'info')
     } finally {
       setSaving(false)
     }
@@ -86,7 +113,9 @@ export default function Leads() {
         footer={
           <>
             <button className="btn-ghost" onClick={() => setSelected(null)}>Close</button>
-            <button className="btn-primary" onClick={() => { toast('Lead converted to project'); setSelected(null) }}>Convert to Project</button>
+            <button className="btn-primary disabled:opacity-50" disabled={saving || selected?.status === 'Converted'} onClick={() => selected && convertToProject(selected)}>
+              {saving ? 'Converting…' : selected?.status === 'Converted' ? 'Already Converted' : 'Convert to Project'}
+            </button>
           </>
         }
       >

@@ -7,6 +7,7 @@ import Drawer from '../components/ui/Drawer'
 import EmptyState from '../components/ui/EmptyState'
 import { useToast } from '../components/ui/Toast'
 import { classNames } from '../lib/format'
+import { salesEnquiries, createRecord, type Enquiry } from '../data'
 import { inboxEmails, type InboxEmail, type EmailState } from '../data/sales'
 
 function Confidence({ n }: { n: number | null }) {
@@ -169,7 +170,33 @@ export default function Inbox() {
                   <button className="btn-ghost" onClick={() => toast('Re-ran AI classification')}>
                     <RefreshCw size={14} /> Re-run AI
                   </button>
-                  <button className="btn-primary" onClick={() => { toast('Enquiry created'); setOpen(null) }}>
+                  <button className="btn-primary" onClick={async () => {
+                    try {
+                      const created = await createRecord<Enquiry>('sales_enquiries', {
+                        id: `ENQ-${2050 + salesEnquiries.length}`,
+                        customer: open.fromName,
+                        industry: 'HVAC & Building Services',
+                        product: open.subject,
+                        value: '—',
+                        salesperson: 'Unassigned',
+                        assigned: false,
+                        status: 'Manual Review',
+                        received: open.receivedAt,
+                        summary: open.body.slice(0, 140),
+                        crmLead: '—',
+                      })
+                      salesEnquiries.unshift(created)
+                      const item = inboxEmails.find((x) => x.id === open.id)
+                      if (item) {
+                        item.state = 'Converted'
+                        item.enquiryId = created.id
+                      }
+                      toast(`Enquiry ${created.id} created`)
+                      setOpen(null)
+                    } catch {
+                      toast('Could not create enquiry — check connection', 'info')
+                    }
+                  }}>
                     <Plus size={14} /> Convert to enquiry
                   </button>
                 </>

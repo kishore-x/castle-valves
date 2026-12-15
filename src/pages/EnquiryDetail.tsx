@@ -4,7 +4,7 @@ import {
   ArrowLeft, CheckCircle2, UserCog, Mail, FileQuestion, Ban, Copy, ExternalLink, PencilRuler,
   Clock, Inbox, Flag, CircleDot, Send,
 } from 'lucide-react'
-import { getEnquiry, salesTeam } from '../data'
+import { getEnquiry, salesTeam, communications, CURRENT_USER, updateRecord, createRecord, type Enquiry, type CommMessage } from '../data'
 import PageHeader from '../components/ui/PageHeader'
 import StatusBadge from '../components/ui/StatusBadge'
 import Modal from '../components/ui/Modal'
@@ -31,6 +31,7 @@ export default function EnquiryDetail() {
   const enq = id ? getEnquiry(id) : undefined
   const [reassignOpen, setReassignOpen] = useState(false)
   const [assignee, setAssignee] = useState('')
+  const [, setVersion] = useState(0)
 
   if (!enq) {
     return (
@@ -43,15 +44,45 @@ export default function EnquiryDetail() {
     )
   }
 
+  async function patchEnquiry(patch: Partial<Enquiry>, msg: string, tone?: 'success' | 'info') {
+    if (!enq) return
+    try {
+      const updated = await updateRecord<Enquiry>('sales_enquiries', enq.id, patch)
+      Object.assign(enq, updated)
+      setVersion((v) => v + 1)
+      toast(msg, tone)
+    } catch {
+      toast('Could not update — check connection', 'info')
+    }
+  }
+
+  async function logComm(subject: string, msg: string) {
+    if (!enq) return
+    try {
+      const created = await createRecord<CommMessage>('communications', {
+        id: `CM-${Date.now()}`,
+        channel: 'Email',
+        customer: enq.customer,
+        subject: `${enq.id}: ${subject}`,
+        by: CURRENT_USER,
+        date: new Date().toISOString().slice(0, 10),
+      })
+      communications.unshift(created)
+      toast(msg)
+    } catch {
+      toast('Could not log communication — check connection', 'info')
+    }
+  }
+
   const actions = [
-    { label: 'Approve Enquiry', icon: CheckCircle2, primary: true, onClick: () => toast('Enquiry approved') },
+    { label: 'Approve Enquiry', icon: CheckCircle2, primary: true, onClick: () => patchEnquiry({ status: 'In Progress', assigned: true }, 'Enquiry approved') },
     { label: 'Reassign Salesperson', icon: UserCog, onClick: () => setReassignOpen(true) },
-    { label: 'Generate Acknowledgement', icon: Mail, onClick: () => toast('Acknowledgement drafted (awaiting approval)') },
-    { label: 'Request Technical Clarification', icon: FileQuestion, onClick: () => toast('Clarification request drafted') },
-    { label: 'Mark as Irrelevant', icon: Ban, danger: true, onClick: () => toast('Marked as irrelevant', 'info') },
-    { label: 'Mark as Duplicate', icon: Copy, onClick: () => toast('Marked as duplicate', 'info') },
+    { label: 'Generate Acknowledgement', icon: Mail, onClick: () => logComm('Enquiry acknowledgement drafted', 'Acknowledgement drafted & logged') },
+    { label: 'Request Technical Clarification', icon: FileQuestion, onClick: () => logComm('Technical clarification requested', 'Clarification request logged') },
+    { label: 'Mark as Irrelevant', icon: Ban, danger: true, onClick: () => patchEnquiry({ status: 'Closed' }, 'Marked as irrelevant', 'info') },
+    { label: 'Mark as Duplicate', icon: Copy, onClick: () => patchEnquiry({ status: 'Closed' }, 'Marked as duplicate', 'info') },
     { label: `Open CRM lead ${enq.crmLead}`, icon: ExternalLink, onClick: () => navigate('/leads'), hidden: enq.crmLead === '—' },
-    { label: 'Send to Design & Costing', icon: PencilRuler, onClick: () => toast('Sent to Design & Costing') },
+    { label: 'Send to Design & Costing', icon: PencilRuler, onClick: () => patchEnquiry({ status: 'In Progress' }, 'Sent to Design & Costing') },
   ]
 
   return (
@@ -266,7 +297,7 @@ export default function EnquiryDetail() {
         footer={
           <>
             <button className="btn-ghost" onClick={() => setReassignOpen(false)}>Cancel</button>
-            <button className="btn-primary disabled:opacity-50" disabled={!assignee} onClick={() => { setReassignOpen(false); toast(`Reassigned to ${assignee}`) }}>Confirm</button>
+            <button className="btn-primary disabled:opacity-50" disabled={!assignee} onClick={() => { setReassignOpen(false); patchEnquiry({ salesperson: assignee, assigned: true, status: enq.status === 'Manual Review' ? 'Open' : enq.status }, `Reassigned to ${assignee}`) }}>Confirm</button>
           </>
         }
       >

@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, Phone, FileText, PencilRuler, MapPin, Mail, CheckCircle2, Check } from 'lucide-react'
-import { followUps, CURRENT_USER } from '../data'
+import { followUps, CURRENT_USER, createRecord, deleteRecord } from '../data'
 import type { FollowUp, FollowUpType } from '../data'
 import PageHeader, { StatCard } from '../components/ui/PageHeader'
 import EmptyState from '../components/ui/EmptyState'
+import Modal from '../components/ui/Modal'
+import { Labeled } from './Customers'
 import { useToast } from '../components/ui/Toast'
 import { classNames } from '../lib/format'
 
@@ -41,11 +43,15 @@ export default function FollowUps() {
   const toast = useToast()
   const [scope, setScope] = useState<'Everyone' | 'Mine'>('Everyone')
   const [done, setDone] = useState<Set<string>>(new Set())
+  const [addOpen, setAddOpen] = useState(false)
+  const [version, setVersion] = useState(0)
+  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState({ title: '', lead: 'LD-0001', company: '', vertical: 'HVAC & Building Services', owner: CURRENT_USER, due: '2026-12-16', type: 'Call' as FollowUpType })
 
   const visible = useMemo(() => {
     const base = scope === 'Mine' ? followUps.filter((f) => f.owner === CURRENT_USER) : followUps
     return base.filter((f) => !done.has(f.id))
-  }, [scope, done])
+  }, [scope, done, version])
 
   const groups = useMemo(() => {
     const overdue = visible.filter((f) => dayDiff(f.due) < 0).sort((a, b) => (a.due < b.due ? -1 : 1))
@@ -58,9 +64,43 @@ export default function FollowUps() {
     ].filter((g) => g.rows.length > 0)
   }, [visible])
 
-  const complete = (f: FollowUp) => {
-    setDone((prev) => new Set(prev).add(f.id))
-    toast(`"${f.title}" marked done`)
+  const complete = async (f: FollowUp) => {
+    try {
+      await deleteRecord('follow_ups', f.id)
+      const idx = followUps.findIndex((x) => x.id === f.id)
+      if (idx !== -1) followUps.splice(idx, 1)
+      setDone((prev) => new Set(prev).add(f.id))
+      setVersion((v) => v + 1)
+      toast(`"${f.title}" marked done`)
+    } catch {
+      toast('Could not update — check connection', 'info')
+    }
+  }
+
+  async function handleCreate() {
+    if (!form.title.trim() || !form.company.trim()) return toast('Title and company are required', 'info')
+    setSaving(true)
+    try {
+      const created = await createRecord<FollowUp>('follow_ups', {
+        id: `FU-${Date.now()}`,
+        title: form.title.trim(),
+        lead: form.lead.trim() || 'LD-0001',
+        company: form.company.trim(),
+        vertical: form.vertical,
+        owner: form.owner,
+        due: form.due || '2026-12-16',
+        type: form.type,
+      })
+      followUps.unshift(created)
+      setVersion((v) => v + 1)
+      setForm({ title: '', lead: 'LD-0001', company: '', vertical: 'HVAC & Building Services', owner: CURRENT_USER, due: '2026-12-16', type: 'Call' })
+      setAddOpen(false)
+      toast('Follow-up created')
+    } catch {
+      toast('Could not save — check connection', 'info')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const overdueCount = followUps.filter((f) => dayDiff(f.due) < 0 && !done.has(f.id)).length
@@ -79,7 +119,7 @@ export default function FollowUps() {
                     scope === s ? 'bg-brand-blue text-white shadow-sm' : 'text-ink-soft hover:text-ink')}>{s}</button>
               ))}
             </div>
-            <button className="btn-primary" onClick={() => toast('New follow-up (demo)')}><Plus size={16} /> New Follow-up</button>
+            <button className="btn-primary" onClick={() => setAddOpen(true)}><Plus size={16} /> New Follow-up</button>
           </>
         }
       />
@@ -141,6 +181,22 @@ export default function FollowUps() {
           </div>
         )}
       </div>
+
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="New Follow-up"
+        footer={<><button className="btn-ghost" onClick={() => setAddOpen(false)}>Cancel</button><button className="btn-primary disabled:opacity-50" disabled={saving} onClick={handleCreate}>{saving ? 'Saving…' : 'Create Follow-up'}</button></>}>
+        <div className="space-y-3.5">
+          <Labeled label="Action / Title *"><input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Call consultant for approval" /></Labeled>
+          <div className="grid grid-cols-2 gap-3">
+            <Labeled label="Company *"><input className="input" value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} placeholder="Company name" /></Labeled>
+            <Labeled label="Lead ID"><input className="input" value={form.lead} onChange={(e) => setForm({ ...form, lead: e.target.value })} placeholder="LD-0001" /></Labeled>
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <Labeled label="Type"><select className="input" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value as FollowUpType })}><option>Call</option><option>Offer</option><option>Drawing</option><option>Visit</option><option>Email</option><option>Approval</option></select></Labeled>
+            <Labeled label="Owner"><input className="input" value={form.owner} onChange={(e) => setForm({ ...form, owner: e.target.value })} /></Labeled>
+            <Labeled label="Due Date"><input type="date" className="input" value={form.due} onChange={(e) => setForm({ ...form, due: e.target.value })} /></Labeled>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

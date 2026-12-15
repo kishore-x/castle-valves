@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Check, FileText, X } from 'lucide-react'
-import { consultants } from '../data'
+import { consultants, updateRecord } from '../data'
 import type { Consultant } from '../data'
 import PageHeader, { StatCard } from '../components/ui/PageHeader'
 import DataTable from '../components/ui/DataTable'
@@ -12,8 +12,20 @@ import { useToast } from '../components/ui/Toast'
 export default function ConsultantApproval() {
   const [params] = useSearchParams()
   const [status, setStatus] = useState(params.get('status') ?? '')
+  const [version, setVersion] = useState(0)
   const toast = useToast()
-  const rows = useMemo(() => (status ? consultants.filter((c) => c.status === status) : consultants), [status])
+  const rows = useMemo(() => (status ? consultants.filter((c) => c.status === status) : consultants), [status, version])
+
+  async function setDecision(r: Consultant, decision: 'Approved' | 'Rejected') {
+    try {
+      const updated = await updateRecord<Consultant>('consultants', r.id, { status: decision })
+      Object.assign(r, updated)
+      setVersion((v) => v + 1)
+      toast(`${r.name} ${decision.toLowerCase()}`, decision === 'Rejected' ? 'info' : 'success')
+    } catch {
+      toast('Could not update — check connection', 'info')
+    }
+  }
 
   const columns: Column<Consultant>[] = [
     { key: 'id', header: 'ID', render: (r) => <span className="font-mono text-xs text-ink-soft">{r.id}</span> },
@@ -29,8 +41,8 @@ export default function ConsultantApproval() {
       render: (r) =>
         r.status === 'Pending' ? (
           <div className="flex gap-1.5" onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => toast(`${r.name} approved`)} className="chip bg-brand-green/10 text-brand-green hover:bg-brand-green/20"><Check size={12} /> Approve</button>
-            <button onClick={() => toast(`${r.name} rejected`, 'info')} className="chip bg-brand-red/10 text-brand-red hover:bg-brand-red/20"><X size={12} /> Reject</button>
+            <button onClick={() => setDecision(r, 'Approved')} className="chip bg-brand-green/10 text-brand-green hover:bg-brand-green/20"><Check size={12} /> Approve</button>
+            <button onClick={() => setDecision(r, 'Rejected')} className="chip bg-brand-red/10 text-brand-red hover:bg-brand-red/20"><X size={12} /> Reject</button>
           </div>
         ) : (
           <span className="text-2xs text-ink-soft">—</span>
