@@ -28,6 +28,7 @@ jobs:
   # 1. Gate on the code compiling (tsc). No unit tests yet; the build is the gate.
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,9 +44,10 @@ jobs:
 
   # 2. Build the image on a NATIVE arm64 runner (free on public repos) so there
   #    is no QEMU emulation, and reuse layers from the GitHub Actions cache.
+  #    Runs in parallel with `test`; `deploy` is what waits on both.
   build:
-    needs: test
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
     outputs:
       image: ${{ steps.out.outputs.image }}
       registry: ${{ steps.ecr.outputs.registry }}
@@ -85,10 +87,12 @@ jobs:
 
   # 3. SSM tells the VM to pull the new image, restart, health-check, and roll
   #    back to the last-good image if unhealthy (deploy/vm-deploy.sh).
-  #    Runs on x86 because the runner image ships the AWS CLI.
+  #    Runs on x86 because the runner image ships the AWS CLI. The VM is
+  #    reached at vars.API_HOST, its static Elastic IP.
   deploy:
-    needs: build
+    needs: [test, build]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -97,17 +101,6 @@ jobs:
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-
-      - name: Resolve the VM's current public IP
-        id: vm
-        run: |
-          set -euo pipefail
-          IP=$(aws ec2 describe-instances --region "$AWS_REGION" \
-            --instance-ids "${{ secrets.VM_INSTANCE_ID }}" \
-            --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)
-          [ -n "$IP" ] && [ "$IP" != "None" ] || { echo "no public IP"; exit 1; }
-          echo "ip=$IP" >> "$GITHUB_OUTPUT"
-          echo "VM public IP: $IP"
 
       - name: Deploy on the VM via SSM (health check + rollback)
         run: |
@@ -136,7 +129,7 @@ jobs:
       - name: Verify public health endpoint
         run: |
           for _ in $(seq 1 10); do
-            if curl -fsS --max-time 5 "http://${{ steps.vm.outputs.ip }}/health" | grep -q '"status":"ok"'; then
+            if curl -fsS --max-time 5 "http://${{ vars.API_HOST }}/health" | grep -q '"status":"ok"'; then
               echo "public /health OK"; exit 0
             fi
             sleep 3

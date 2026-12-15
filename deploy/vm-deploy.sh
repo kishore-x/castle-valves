@@ -25,16 +25,17 @@ export API_IMAGE
 docker compose pull api
 docker compose up -d api
 
+# Poll every second so a container that comes up in 1s costs 1s, not 2s+.
 health() {
   local tries="$1"
   for _ in $(seq 1 "$tries"); do
-    if curl -fsS --max-time 4 http://localhost/health >/dev/null 2>&1; then return 0; fi
-    sleep 2
+    if curl -fsS --max-time 3 http://localhost/health >/dev/null 2>&1; then return 0; fi
+    sleep 1
   done
   return 1
 }
 
-if health 15; then
+if health 30; then
   echo "==> HEALTHY on $API_IMAGE"
   docker image prune -f >/dev/null 2>&1 || true
   exit 0
@@ -45,7 +46,7 @@ if [ -n "$PREV" ] && [ "$PREV" != "$API_IMAGE" ]; then
   echo "==> Rolling back to $PREV"
   export API_IMAGE="$PREV"
   docker compose up -d api
-  if health 10; then
+  if health 20; then
     echo "==> Rolled back and healthy on $PREV"
   else
     echo "==> WARNING: rollback to $PREV still unhealthy"
