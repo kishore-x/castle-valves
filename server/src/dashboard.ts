@@ -158,12 +158,15 @@ export function computeDashboard(
   if (primary.length) out.primaryKpis = primary
 
   const approvedValue = projectValue('Approved')
+  // Compare approved business against the total book of projects, not the open
+  // CRM pipeline — those are different denominators and gave figures over 100%.
+  const projectsTotal = projects.reduce((a, p) => a + parseMoney(p.value), 0)
   const pendingCount = projects.filter((p) => p.status === 'Pending').length
   const notApprovedCount = projects.filter((p) => p.status === 'Not Approved').length
   const secondary = [
     patch(out.secondaryKpis, 'approved', {
       value: money(approvedValue),
-      sub: `(${pct(approvedValue, pipelineTotal || approvedValue)}% of Pipeline)`,
+      sub: `(${pct(approvedValue, projectsTotal)}% of all projects)`,
     }),
     patch(out.secondaryKpis, 'pending', {
       value: money(projectValue('Pending')),
