@@ -16,6 +16,10 @@ permissions:
   id-token: write   # for AWS OIDC (keyless, short-lived role)
   contents: read
 
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
 env:
   AWS_REGION: ap-southeast-2
   ECR_REPOSITORY: castle-valves-api
@@ -37,14 +41,18 @@ jobs:
           npm ci
           npm run build
 
-  # 2. Build the arm64 image, push to ECR tagged with the commit, deploy via SSM.
-  deploy:
+  # 2. Build the image on a NATIVE arm64 runner (free on public repos) so there
+  #    is no QEMU emulation, and reuse layers from the GitHub Actions cache.
+  build:
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
+    outputs:
+      image: ${{ steps.out.outputs.image }}
+      registry: ${{ steps.ecr.outputs.registry }}
     steps:
       - uses: actions/checkout@v4
 
-      # 3. Keyless auth: GitHub's OIDC token is exchanged for a short-lived role.
+      # Keyless auth: GitHub's OIDC token is exchanged for a short-lived role.
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -55,8 +63,6 @@ jobs:
         id: ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -66,17 +72,48 @@ jobs:
           context: ./server
           platforms: linux/arm64
           push: true
+          provenance: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           tags: |
             ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
             ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest
 
-      # 4. SSM tells the VM to pull the new image, restart, health-check, and
-      #    roll back to the last-good image if unhealthy (deploy/vm-deploy.sh).
+      - name: Export image reference
+        id: out
+        run: echo "image=${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}" >> "$GITHUB_OUTPUT"
+
+  # 3. SSM tells the VM to pull the new image, restart, health-check, and roll
+  #    back to the last-good image if unhealthy (deploy/vm-deploy.sh).
+  #    Runs on x86 because the runner image ships the AWS CLI.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Resolve the VM's current public IP
+        id: vm
+        run: |
+          set -euo pipefail
+          IP=$(aws ec2 describe-instances --region "$AWS_REGION" \
+            --instance-ids "${{ secrets.VM_INSTANCE_ID }}" \
+            --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)
+          [ -n "$IP" ] && [ "$IP" != "None" ] || { echo "no public IP"; exit 1; }
+          echo "ip=$IP" >> "$GITHUB_OUTPUT"
+          echo "VM public IP: $IP"
+
       - name: Deploy on the VM via SSM (health check + rollback)
         run: |
           set -euo pipefail
-          IMAGE="${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}"
-          REGISTRY="${{ steps.ecr.outputs.registry }}"
+          IMAGE="${{ needs.build.outputs.image }}"
+          REGISTRY="${{ needs.build.outputs.registry }}"
           CMD_ID=$(aws ssm send-command \
             --region "$AWS_REGION" \
             --instance-ids "${{ secrets.VM_INSTANCE_ID }}" \
@@ -99,7 +136,7 @@ jobs:
       - name: Verify public health endpoint
         run: |
           for _ in $(seq 1 10); do
-            if curl -fsS --max-time 5 http://13.211.101.88/health | grep -q '"status":"ok"'; then
+            if curl -fsS --max-time 5 "http://${{ steps.vm.outputs.ip }}/health" | grep -q '"status":"ok"'; then
               echo "public /health OK"; exit 0
             fi
             sleep 3
