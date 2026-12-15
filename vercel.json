@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)server' ':(exclude).github' ':(exclude)deploy' ':(exclude)docker-compose.yml'",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "http://13.211.101.88/api/:path*" },
+    { "source": "/api/:path*", "destination": "http://3.24.32.164/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
