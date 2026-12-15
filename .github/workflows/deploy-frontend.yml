@@ -1,0 +1,86 @@
+name: Deploy frontend to Vercel
+
+# Only frontend changes deploy to Vercel. Backend paths (server/**, deploy/**,
+# docker-compose.yml, the backend workflow) are handled by the VM pipeline and
+# never trigger this workflow — the include-list below is the scoping.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - 'tsconfig*.json'
+      - 'tailwind.config.js'
+      - 'postcss.config.js'
+      - 'vercel.json'
+      - '.github/workflows/deploy-frontend.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: true
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # 1. Gate: the app must install and type-check/build before anything ships.
+      - name: Install and build (gate)
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install Vercel CLI
+        run: npm i -g vercel@66
+
+      # 2. Pull the project's production settings, build with Vercel's own
+      #    pipeline, then upload the prebuilt output and promote it to prod.
+      - name: Pull Vercel production env
+        run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build for production
+        run: vercel build --prod --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy to production
+        id: deploy
+        run: |
+          set -euo pipefail
+          URL=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "deployment=$URL" >> "$GITHUB_OUTPUT"
+          echo "Deployed: $URL"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+      # 3. Smoke-check the production alias, not just the deployment URL.
+      - name: Verify production site
+        run: |
+          for _ in $(seq 1 10); do
+            if curl -fsS --max-time 10 https://castle-valves.vercel.app/ | grep -qi '<div id="root"'; then
+              echo "castle-valves.vercel.app OK"; exit 0
+            fi
+            sleep 3
+          done
+          echo "production smoke check failed"; exit 1
