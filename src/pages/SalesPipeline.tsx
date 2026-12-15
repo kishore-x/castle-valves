@@ -3,8 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import { Search, Plus, CalendarDays } from 'lucide-react'
 import PageHeader, { KpiStrip } from '../components/ui/PageHeader'
 import StatusBadge from '../components/ui/StatusBadge'
+import Modal from '../components/ui/Modal'
+import { Labeled } from './Customers'
 import { useToast } from '../components/ui/Toast'
 import { classNames } from '../lib/format'
+import { createRecord } from '../data'
 import {
   crmLeads as seedLeads, crmStages, type CrmStage, type CrmLead,
   accounts, contacts, salesTeam, verticals, getAccount, spName, inr, leadValue, dayDiff, dueTxt,
@@ -32,6 +35,9 @@ export default function SalesPipeline() {
   const toast = useToast()
   const [mode, setMode] = useState<Mode>('board')
   const [leads, setLeads] = useState<CrmLead[]>(seedLeads.map((l) => ({ ...l })))
+  const [addOpen, setAddOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState({ title: '', accountId: accounts[0]?.id ?? 'ACC-1', vertical: verticals[0] ?? 'HVAC & Building Services', value: '', ownerId: salesTeam[0]?.id ?? 'SP-1' })
   const [q, setQ] = useState('')
   const [vertical, setVertical] = useState('')
   const [owner, setOwner] = useState('')
@@ -66,9 +72,49 @@ export default function SalesPipeline() {
     }
   }, [leads])
 
-  const move = (id: string, stage: CrmStage) => {
-    setLeads((ls) => ls.map((l) => (l.id === id ? { ...l, stage } : l)))
-    toast(`Moved to ${stage}`)
+  const move = async (id: string, stage: CrmStage) => {
+    const target = leads.find((l) => l.id === id)
+    if (!target) return
+    const updated: CrmLead = { ...target, stage }
+    try {
+      await createRecord<CrmLead>('crm_leads', updated)
+      setLeads((ls) => ls.map((l) => (l.id === id ? updated : l)))
+      const seed = seedLeads.find((l) => l.id === id)
+      if (seed) seed.stage = stage
+      toast(`Moved to ${stage}`)
+    } catch {
+      toast('Could not move lead — check connection', 'info')
+    }
+  }
+
+  async function handleCreate() {
+    if (!form.title.trim()) return toast('Lead title is required', 'info')
+    setSaving(true)
+    try {
+      const created = await createRecord<CrmLead>('crm_leads', {
+        id: `LD-${Date.now()}`,
+        title: form.title.trim(),
+        accountId: form.accountId,
+        contactId: contacts.find((c) => c.accountId === form.accountId)?.id ?? contacts[0]?.id ?? '',
+        stage: 'Lead',
+        vertical: form.vertical,
+        source: 'Direct',
+        value: Number(form.value) || 0,
+        ownerId: form.ownerId,
+        createdAt: new Date().toISOString().slice(0, 10),
+        enquiryIds: [],
+        activities: [{ id: `A-${Date.now()}`, type: 'system', text: 'Lead created', by: 'S. Kumar', at: 'just now' }],
+      })
+      seedLeads.unshift(created)
+      setLeads((ls) => [created, ...ls])
+      setForm({ title: '', accountId: accounts[0]?.id ?? 'ACC-1', vertical: verticals[0] ?? 'HVAC & Building Services', value: '', ownerId: salesTeam[0]?.id ?? 'SP-1' })
+      setAddOpen(false)
+      toast(`Lead "${created.title}" created`)
+    } catch {
+      toast('Could not save — check connection', 'info')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -106,7 +152,7 @@ export default function SalesPipeline() {
           <option value="">All Salespeople</option>
           {salesTeam.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
-        <button className="btn-primary ml-auto" onClick={() => toast('New lead (demo)')}><Plus size={16} /> New Lead</button>
+        <button className="btn-primary ml-auto" onClick={() => setAddOpen(true)}><Plus size={16} /> New Lead</button>
       </div>
 
       {/* Board */}
@@ -217,6 +263,21 @@ export default function SalesPipeline() {
           </table>
         </div>
       )}
+
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="New Pipeline Lead"
+        footer={<><button className="btn-ghost" onClick={() => setAddOpen(false)}>Cancel</button><button className="btn-primary disabled:opacity-50" disabled={saving} onClick={handleCreate}>{saving ? 'Saving…' : 'Create Lead'}</button></>}>
+        <div className="space-y-3.5">
+          <Labeled label="Requirement / Title *"><input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. PICV & Balancing Valves for Tower B" /></Labeled>
+          <div className="grid grid-cols-2 gap-3">
+            <Labeled label="Account"><select className="input" value={form.accountId} onChange={(e) => setForm({ ...form, accountId: e.target.value })}>{accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></Labeled>
+            <Labeled label="Vertical"><select className="input" value={form.vertical} onChange={(e) => setForm({ ...form, vertical: e.target.value })}>{verticals.map((v) => <option key={v} value={v}>{v}</option>)}</select></Labeled>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Labeled label="Est. Value (₹)"><input type="number" className="input" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} placeholder="e.g. 2500000" /></Labeled>
+            <Labeled label="Owner"><select className="input" value={form.ownerId} onChange={(e) => setForm({ ...form, ownerId: e.target.value })}>{salesTeam.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Labeled>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

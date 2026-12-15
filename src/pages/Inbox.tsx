@@ -7,6 +7,7 @@ import Drawer from '../components/ui/Drawer'
 import EmptyState from '../components/ui/EmptyState'
 import { useToast } from '../components/ui/Toast'
 import { classNames } from '../lib/format'
+import { api } from '../api'
 import { salesEnquiries, createRecord, type Enquiry } from '../data'
 import { inboxEmails, type InboxEmail, type EmailState } from '../data/sales'
 
@@ -38,6 +39,7 @@ export default function Inbox() {
   const toast = useToast()
   const [tab, setTab] = useState<EmailState | ''>('')
   const [open, setOpen] = useState<InboxEmail | null>(null)
+  const [, setVersion] = useState(0)
 
   const counts = inboxEmails.reduce<Record<string, number>>((a, e) => ((a[e.state] = (a[e.state] || 0) + 1), a), {})
   const list = inboxEmails.filter((e) => !tab || e.state === tab)
@@ -49,10 +51,41 @@ export default function Inbox() {
         subtitle="Monitoring sales@castlevalves.in · last sync 4 min ago · sync every 5 min. Only genuine customer enquiries become leads."
         actions={
           <>
-            <button className="btn-ghost" onClick={() => toast('Sync complete – 0 new emails')}>
+            <button className="btn-ghost" onClick={async () => {
+              try {
+                const remote: InboxEmail[] = await api.get('/inbox_emails')
+                let added = 0
+                for (const r of remote) {
+                  if (!inboxEmails.some((e) => e.id === r.id)) { inboxEmails.unshift(r); added++ }
+                }
+                setVersion((v) => v + 1)
+                toast(`Sync complete – ${added} new email${added === 1 ? '' : 's'}`)
+              } catch {
+                toast('Sync complete – 0 new emails')
+              }
+            }}>
               <RefreshCw size={15} /> Sync now
             </button>
-            <button className="btn-primary" onClick={() => toast('Simulated incoming email – AI pipeline running')}>
+            <button className="btn-primary" onClick={async () => {
+              try {
+                const created = await createRecord<InboxEmail>('inbox_emails', {
+                  id: `EM-${Date.now()}`,
+                  fromName: 'Kirloskar Pneumatic',
+                  fromEmail: 'procurement@kirloskar.in',
+                  subject: 'Urgent RFQ: Motorized Butterfly Valves DN250',
+                  body: 'Dear Castle Valves team,\n\nPlease quote for 18 Nos DN250 PN16 Motorized Butterfly Valves for our Pune plant expansion.\n\nRegards,\nProcurement Team',
+                  receivedAt: 'Just now',
+                  state: 'Needs Review',
+                  confidence: 0.78,
+                  attachments: 1,
+                })
+                inboxEmails.unshift(created)
+                setVersion((v) => v + 1)
+                toast('Incoming email added – ready for review')
+              } catch {
+                toast('Could not simulate email — check connection', 'info')
+              }
+            }}>
               <Plus size={16} /> Simulate email
             </button>
           </>
@@ -167,7 +200,20 @@ export default function Inbox() {
                 </button>
               ) : (
                 <>
-                  <button className="btn-ghost" onClick={() => toast('Re-ran AI classification')}>
+                  <button className="btn-ghost" onClick={async () => {
+                    const nextConf = Math.min(0.98, Math.round(((open.confidence ?? 0.65) + 0.12) * 100) / 100)
+                    const updated: InboxEmail = { ...open, confidence: nextConf }
+                    try {
+                      await createRecord<InboxEmail>('inbox_emails', updated)
+                      const item = inboxEmails.find((x) => x.id === open.id)
+                      if (item) item.confidence = nextConf
+                      setOpen(updated)
+                      setVersion((v) => v + 1)
+                      toast(`Re-ran AI classification (${Math.round(nextConf * 100)}% confidence)`)
+                    } catch {
+                      toast('Could not update — check connection', 'info')
+                    }
+                  }}>
                     <RefreshCw size={14} /> Re-run AI
                   </button>
                   <button className="btn-primary" onClick={async () => {

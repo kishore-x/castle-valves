@@ -32,6 +32,10 @@ export const RESOURCES = [
   'follow_ups',
   'notifications',
   'alerts',
+  'crm_leads',
+  'routing_rules',
+  'inbox_emails',
+  'app_settings',
 ] as const
 export type Resource = (typeof RESOURCES)[number]
 

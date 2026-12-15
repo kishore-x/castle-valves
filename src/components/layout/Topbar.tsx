@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Bell, Calendar, Menu, Search, Sparkles } from 'lucide-react'
-import { notifications } from '../../data'
+import { notifications, updateRecord } from '../../data'
 import { navItems } from './navItems'
 import { classNames } from '../../lib/format'
 
@@ -47,6 +47,7 @@ export default function Topbar({ onMenu }: { onMenu: () => void }) {
   const [query, setQuery] = useState('')
   const [showResults, setShowResults] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
+  const [, setVersion] = useState(0)
   const unread = notifications.filter((n) => n.unread).length
 
   const notifRef = useRef<HTMLDivElement>(null)
@@ -153,6 +154,15 @@ export default function Topbar({ onMenu }: { onMenu: () => void }) {
               {notifications.map((n) => (
                 <div
                   key={n.id}
+                  onClick={async () => {
+                    if (n.unread) {
+                      n.unread = false
+                      setVersion((v) => v + 1)
+                      try { await updateRecord('notifications', String(n.id), { unread: false }) } catch { /* ignore */ }
+                    }
+                    setNotifOpen(false)
+                    navigate('/tasks')
+                  }}
                   className={classNames('px-4 py-3 border-b border-hair/70 hover:bg-canvas cursor-pointer flex gap-3', n.unread && 'bg-[#fff8f1]')}
                 >
                   <span className={classNames('mt-1.5 h-2 w-2 rounded-full shrink-0', n.unread ? 'bg-brand-red' : 'bg-hair')} />

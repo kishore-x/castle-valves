@@ -4,7 +4,8 @@ import {
   ArrowLeft, CheckCircle2, UserCog, Mail, FileQuestion, Ban, Copy, ExternalLink, PencilRuler,
   Clock, Inbox, Flag, CircleDot, Send,
 } from 'lucide-react'
-import { getEnquiry, salesTeam, communications, CURRENT_USER, updateRecord, createRecord, type Enquiry, type CommMessage } from '../data'
+import { getEnquiry, salesTeam, communications, customers, CURRENT_USER, updateRecord, createRecord, type Enquiry, type CommMessage, type Customer } from '../data'
+import { Labeled } from './Customers'
 import PageHeader from '../components/ui/PageHeader'
 import StatusBadge from '../components/ui/StatusBadge'
 import Modal from '../components/ui/Modal'
@@ -31,6 +32,8 @@ export default function EnquiryDetail() {
   const enq = id ? getEnquiry(id) : undefined
   const [reassignOpen, setReassignOpen] = useState(false)
   const [assignee, setAssignee] = useState('')
+  const [editCustOpen, setEditCustOpen] = useState(false)
+  const [custForm, setCustForm] = useState({ name: '', city: '', contact: '', phone: '' })
   const [, setVersion] = useState(0)
 
   if (!enq) {
@@ -139,7 +142,16 @@ export default function EnquiryDetail() {
           <section className="card">
             <div className="flex items-center justify-between px-4 py-3 border-b border-hair">
               <h2 className="font-bold text-ink text-[15px]">Customer details</h2>
-              <button onClick={() => toast('Edit customer (demo)')} className="text-xs font-semibold text-navy-800 hover:underline">Edit</button>
+              <button onClick={() => {
+                const match = customers.find((c) => c.name === enq.customer)
+                setCustForm({
+                  name: match?.name ?? enq.customer,
+                  city: match?.city ?? '',
+                  contact: match?.contact ?? '',
+                  phone: match?.phone ?? '',
+                })
+                setEditCustOpen(true)
+              }} className="text-xs font-semibold text-navy-800 hover:underline">Edit</button>
             </div>
             <div className="p-4">
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2.5 text-sm">
@@ -318,6 +330,49 @@ export default function EnquiryDetail() {
               {s.vertical === enq.industry && <span className="chip bg-[#e9f7ef] text-[#14804a] border-[#c8ebd6] ml-auto">Best match</span>}
             </button>
           ))}
+        </div>
+      </Modal>
+
+      <Modal open={editCustOpen} onClose={() => setEditCustOpen(false)} title="Edit Customer"
+        footer={<><button className="btn-ghost" onClick={() => setEditCustOpen(false)}>Cancel</button><button className="btn-primary" onClick={async () => {
+          if (!custForm.name.trim()) return toast('Customer name is required', 'info')
+          try {
+            const match = customers.find((c) => c.name === enq.customer)
+            if (match) {
+              const updated = await updateRecord<Customer>('customers', match.id, custForm)
+              Object.assign(match, updated)
+            } else {
+              const created = await createRecord<Customer>('customers', {
+                name: custForm.name.trim(),
+                category: 'Contractor',
+                city: custForm.city.trim() || '—',
+                contact: custForm.contact.trim() || '—',
+                phone: custForm.phone.trim() || '—',
+                salesperson: enq.salesperson,
+                projects: 1,
+                value: enq.value,
+                status: 'Active',
+              })
+              customers.unshift(created)
+            }
+            if (custForm.name.trim() !== enq.customer) {
+              const updatedEnq = await updateRecord<Enquiry>('sales_enquiries', enq.id, { customer: custForm.name.trim() })
+              Object.assign(enq, updatedEnq)
+              setVersion((v) => v + 1)
+            }
+            setEditCustOpen(false)
+            toast('Customer updated')
+          } catch {
+            toast('Could not save — check connection', 'info')
+          }
+        }}>Save</button></>}>
+        <div className="space-y-3.5">
+          <Labeled label="Customer Name *"><input className="input" value={custForm.name} onChange={(e) => setCustForm({ ...custForm, name: e.target.value })} /></Labeled>
+          <Labeled label="City"><input className="input" value={custForm.city} onChange={(e) => setCustForm({ ...custForm, city: e.target.value })} /></Labeled>
+          <div className="grid grid-cols-2 gap-3">
+            <Labeled label="Contact"><input className="input" value={custForm.contact} onChange={(e) => setCustForm({ ...custForm, contact: e.target.value })} /></Labeled>
+            <Labeled label="Phone"><input className="input" value={custForm.phone} onChange={(e) => setCustForm({ ...custForm, phone: e.target.value })} /></Labeled>
+          </div>
         </div>
       </Modal>
     </div>

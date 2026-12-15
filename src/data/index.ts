@@ -5,6 +5,7 @@
 // ============================================================================
 
 import { api } from '../api'
+import { crmLeads, routingRules, inboxEmails } from './sales'
 
 export type StatusTone = 'green' | 'orange' | 'red' | 'blue' | 'purple' | 'cyan' | 'grey'
 
@@ -702,11 +703,19 @@ export async function bootstrapData(): Promise<void> {
       'purchase_enquiries', 'quotations', 'orders', 'employees', 'visits', 'targets',
       'tasks', 'communications', 'comm_templates', 'follow_ups', 'notifications', 'alerts',
     ] as const
-    const [dash, res] = await Promise.all([
+    const [dash, res, opt] = await Promise.all([
       api.get('/dashboard'),
       (async () => {
         const out: Record<string, any[]> = {}
         await Promise.all(resourceNames.map(async (n) => { out[n] = await api.get('/' + n) }))
+        return out
+      })(),
+      (async () => {
+        const extra = ['crm_leads', 'routing_rules', 'inbox_emails', 'app_settings'] as const
+        const out: Record<string, any[]> = {}
+        await Promise.all(extra.map(async (n) => {
+          try { out[n] = await api.get('/' + n) } catch { out[n] = [] }
+        }))
         return out
       })(),
     ])
@@ -749,20 +758,35 @@ export async function bootstrapData(): Promise<void> {
     followUps = res.follow_ups ?? followUps
     notifications = res.notifications ?? notifications
     alerts = res.alerts ?? alerts
+    mergeById(crmLeads, opt.crm_leads)
+    mergeById(routingRules, opt.routing_rules)
+    mergeById(inboxEmails, opt.inbox_emails)
+    if (opt.app_settings?.length) appSettings = opt.app_settings
     dataReady = true
   } catch (e) {
     console.warn('[castle] backend unavailable — using bundled demo data', e)
   }
 }
 
+export let appSettings: Record<string, any>[] = []
+
+function mergeById<T extends { id: string }>(target: T[], incoming?: T[]) {
+  if (!incoming?.length) return
+  for (const row of incoming) {
+    const idx = target.findIndex((x) => x.id === row.id)
+    if (idx >= 0) target[idx] = row
+    else target.unshift(row)
+  }
+}
+
 // --- Writes -----------------------------------------------------------------
 // Persist to the backend DB. The caller updates its in-memory array (the live
 // bindings above) so the UI reflects the change without a reload.
-export async function createRecord<T = any>(resource: string, obj: Record<string, unknown>): Promise<T> {
+export async function createRecord<T = any>(resource: string, obj: object): Promise<T> {
   return api.post('/' + resource, obj) as Promise<T>
 }
 
-export async function updateRecord<T = any>(resource: string, id: string, patch: Record<string, unknown>): Promise<T> {
+export async function updateRecord<T = any>(resource: string, id: string, patch: object): Promise<T> {
   return api.put(`/${resource}/${id}`, patch) as Promise<T>
 }
 

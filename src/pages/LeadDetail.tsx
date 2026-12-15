@@ -9,7 +9,8 @@ import {
   getLead, getAccount, crmStages, type CrmStage, type ActivityType, type LeadActivity,
   contacts, salesTeam, inr, dueTxt,
 } from '../data/sales'
-import { getEnquiry } from '../data'
+import { getEnquiry, createRecord } from '../data'
+import { crmLeads } from '../data/sales'
 
 const ACT_ICON: Record<ActivityType, any> = {
   note: StickyNote, call: Phone, meeting: Users, task: CheckSquare, email: Mail, stage: RouteIcon, system: Cpu,
@@ -27,6 +28,8 @@ export default function LeadDetail() {
   const [actType, setActType] = useState<ActivityType>('note')
   const [actText, setActText] = useState('')
   const [actDue, setActDue] = useState('')
+  const [reqTitle, setReqTitle] = useState(lead?.title ?? '')
+  const [reqValue, setReqValue] = useState(String(lead?.value ?? 0))
 
   if (!lead) {
     return (
@@ -42,23 +45,37 @@ export default function LeadDetail() {
   const cur = crmStages.indexOf(lead.stage)
   const linked = lead.enquiryIds.map((e) => getEnquiry(e)).filter(Boolean)
 
+  async function persistLead(updated: typeof lead, msg: string) {
+    if (!updated) return
+    try {
+      await createRecord('crm_leads', updated)
+      setLead(updated)
+      const idx = crmLeads.findIndex((x) => x.id === updated.id)
+      if (idx >= 0) crmLeads[idx] = updated
+      toast(msg)
+    } catch {
+      toast('Could not save — check connection', 'info')
+    }
+  }
+
   const moveStage = (stage: CrmStage) => {
-    setLead((l) => (l ? { ...l, stage } : l))
-    toast(`Stage → ${stage}`)
+    if (!lead) return
+    persistLead({ ...lead, stage }, `Stage → ${stage}`)
   }
   const addActivity = () => {
+    if (!lead) return
     if (!actText.trim()) return toast('Write something first', 'info')
     const a: LeadActivity = {
       id: `A-${Date.now()}`, type: actType, text: actText.trim(), by: 'S. Kumar', at: 'just now',
       dueAt: actType === 'task' ? actDue || undefined : undefined, done: false,
     }
-    setLead((l) => (l ? { ...l, activities: [...l.activities, a] } : l))
     setActText('')
     setActDue('')
-    toast('Activity logged')
+    persistLead({ ...lead, activities: [...lead.activities, a] }, 'Activity logged')
   }
   const toggleTask = (aid: string) => {
-    setLead((l) => (l ? { ...l, activities: l.activities.map((a) => (a.id === aid ? { ...a, done: !a.done } : a)) } : l))
+    if (!lead) return
+    persistLead({ ...lead, activities: lead.activities.map((a) => (a.id === aid ? { ...a, done: !a.done } : a)) }, 'Task updated')
   }
 
   const activities = [...lead.activities].reverse()
@@ -115,17 +132,17 @@ export default function LeadDetail() {
           <section className="card">
             <div className="flex items-center justify-between px-4 py-3 border-b border-hair">
               <h2 className="font-bold text-ink text-[15px]">Lead details</h2>
-              <button className="btn-ghost h-8 !text-[13px]" onClick={() => toast('Lead saved')}>Save</button>
+              <button className="btn-ghost h-8 !text-[13px]" onClick={() => persistLead({ ...lead, title: reqTitle.trim() || lead.title, value: Number(reqValue) || 0 }, 'Lead saved')}>Save</button>
             </div>
             <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="sm:col-span-2">
                 <label className="block text-[12px] font-semibold text-ink-soft mb-1">Requirement</label>
-                <input className="input" defaultValue={lead.title} />
+                <input className="input" value={reqTitle} onChange={(e) => setReqTitle(e.target.value)} />
               </div>
               <div>
                 <label className="block text-[12px] font-semibold text-ink-soft mb-1">Estimated value (₹)</label>
-                <input className="input tabular-nums" type="number" defaultValue={lead.value} />
-                <p className="text-2xs text-ink-soft mt-1">{inr(lead.value)}</p>
+                <input className="input tabular-nums" type="number" value={reqValue} onChange={(e) => setReqValue(e.target.value)} />
+                <p className="text-2xs text-ink-soft mt-1">{inr(Number(reqValue) || 0)}</p>
               </div>
               <div>
                 <label className="block text-[12px] font-semibold text-ink-soft mb-1">Expected close</label>

@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import { Plus, Shield, Info } from 'lucide-react'
 import PageHeader from '../components/ui/PageHeader'
+import Modal from '../components/ui/Modal'
+import { Labeled } from './Customers'
 import { useToast } from '../components/ui/Toast'
 import { classNames } from '../lib/format'
-import { routingRules, fallbackPerson, salesEnquiries } from '../data/sales'
+import { createRecord, salesTeam } from '../data'
+import { routingRules, fallbackPerson, salesEnquiries, verticals, type RoutingRule } from '../data/sales'
 
 function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -19,6 +22,46 @@ function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
 export default function RoutingRules() {
   const toast = useToast()
   const [rules, setRules] = useState(routingRules.map((r) => ({ ...r })))
+  const [addOpen, setAddOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [form, setForm] = useState({ industry: verticals[0] ?? 'HVAC & Building Services', salespersonId: salesTeam[0]?.id ?? 'SP-1', priority: String(routingRules.length + 1) })
+
+  async function toggleRule(r: RoutingRule, v: boolean) {
+    const updated: RoutingRule = { ...r, active: v }
+    try {
+      await createRecord<RoutingRule>('routing_rules', updated)
+      setRules((rs) => rs.map((x) => (x.id === r.id ? updated : x)))
+      const item = routingRules.find((x) => x.id === r.id)
+      if (item) item.active = v
+      toast(v ? 'Rule enabled' : 'Rule disabled')
+    } catch {
+      toast('Could not update — check connection', 'info')
+    }
+  }
+
+  async function handleAddRule() {
+    const sp = salesTeam.find((s) => s.id === form.salespersonId) ?? salesTeam[0]
+    if (!form.industry.trim() || !sp) return toast('Industry and salesperson are required', 'info')
+    setSaving(true)
+    try {
+      const created = await createRecord<RoutingRule>('routing_rules', {
+        id: `RR-${Date.now()}`,
+        industry: form.industry.trim(),
+        salesperson: sp.name,
+        salespersonId: sp.id,
+        priority: Number(form.priority) || rules.length + 1,
+        active: true,
+      })
+      routingRules.push(created)
+      setRules((rs) => [...rs, created])
+      setAddOpen(false)
+      toast(`Rule added for ${created.industry}`)
+    } catch {
+      toast('Could not save — check connection', 'info')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <div className="animate-fade">
@@ -31,7 +74,7 @@ export default function RoutingRules() {
         <section className="card">
           <div className="flex items-center justify-between px-4 py-3 border-b border-hair">
             <h2 className="font-bold text-ink text-[15px]">Routing rules</h2>
-            <button className="btn-ghost h-8 !text-[13px]" onClick={() => toast('Add rule (demo)')}><Plus size={14} /> Add rule</button>
+            <button className="btn-ghost h-8 !text-[13px]" onClick={() => setAddOpen(true)}><Plus size={14} /> Add rule</button>
           </div>
           <table className="w-full">
             <thead>
@@ -44,7 +87,7 @@ export default function RoutingRules() {
                   <td className="td">{r.salesperson}</td>
                   <td className="td text-right tabular-nums">{r.priority}</td>
                   <td className="td">
-                    <Toggle on={r.active} onChange={(v) => { setRules((rs) => rs.map((x) => (x.id === r.id ? { ...x, active: v } : x))); toast(v ? 'Rule enabled' : 'Rule disabled') }} />
+                    <Toggle on={r.active} onChange={(v) => toggleRule(r, v)} />
                   </td>
                 </tr>
               ))}
@@ -89,6 +132,17 @@ export default function RoutingRules() {
           </section>
         </div>
       </div>
+
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add Routing Rule"
+        footer={<><button className="btn-ghost" onClick={() => setAddOpen(false)}>Cancel</button><button className="btn-primary disabled:opacity-50" disabled={saving} onClick={handleAddRule}>{saving ? 'Saving…' : 'Add Rule'}</button></>}>
+        <div className="space-y-3.5">
+          <Labeled label="Industry *"><input className="input" value={form.industry} onChange={(e) => setForm({ ...form, industry: e.target.value })} placeholder="e.g. Pharmaceuticals" /></Labeled>
+          <div className="grid grid-cols-2 gap-3">
+            <Labeled label="Salesperson"><select className="input" value={form.salespersonId} onChange={(e) => setForm({ ...form, salespersonId: e.target.value })}>{salesTeam.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Labeled>
+            <Labeled label="Priority"><input type="number" className="input" value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} /></Labeled>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }
