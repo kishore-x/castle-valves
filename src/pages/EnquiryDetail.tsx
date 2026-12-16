@@ -4,7 +4,7 @@ import {
   ArrowLeft, CheckCircle2, UserCog, Mail, FileQuestion, Ban, Copy, ExternalLink, PencilRuler,
   Clock, Inbox, Flag, CircleDot, Send, FileText,
 } from 'lucide-react'
-import { getEnquiry, salesTeam, communications, customers, CURRENT_USER, updateRecord, createRecord, type Enquiry, type CommMessage, type Customer } from '../data'
+import { getEnquiry, salesTeam, customers, updateRecord, createRecord, type Enquiry, type Customer } from '../data'
 import { Labeled } from './Customers'
 import PageHeader from '../components/ui/PageHeader'
 import StatusBadge from '../components/ui/StatusBadge'
@@ -61,30 +61,12 @@ export default function EnquiryDetail() {
     }
   }
 
-  async function logComm(subject: string, msg: string) {
-    if (!enq) return
-    try {
-      const created = await createRecord<CommMessage>('communications', {
-        id: `CM-${Date.now()}`,
-        channel: 'Email',
-        customer: enq.customer,
-        subject: `${enq.id}: ${subject}`,
-        by: CURRENT_USER,
-        date: new Date().toISOString().slice(0, 10),
-      })
-      communications.unshift(created)
-      toast(msg)
-    } catch (err) {
-      toast(writeErrorMessage(err, 'Could not log communication — check connection'), 'error')
-    }
-  }
-
   const actions = [
     { label: 'Prepare Quotation', icon: FileText, primary: true, onClick: () => navigate(`/quotation/new/${enq.id}`) },
     { label: 'Approve Enquiry', icon: CheckCircle2, onClick: () => patchEnquiry({ status: 'In Progress', assigned: true }, 'Enquiry approved') },
     { label: 'Reassign Salesperson', icon: UserCog, onClick: () => setReassignOpen(true) },
-    { label: 'Generate Acknowledgement', icon: Mail, onClick: () => logComm('Enquiry acknowledgement drafted', 'Acknowledgement drafted & logged') },
-    { label: 'Request Technical Clarification', icon: FileQuestion, onClick: () => logComm('Technical clarification requested', 'Clarification request logged') },
+    { label: 'Generate Acknowledgement', icon: Mail, onClick: () => navigate(`/sales-enquiry/${enq.id}/email/acknowledgement`) },
+    { label: 'Request Technical Clarification', icon: FileQuestion, onClick: () => navigate(`/sales-enquiry/${enq.id}/email/clarification`) },
     { label: 'Mark as Irrelevant', icon: Ban, danger: true, onClick: () => patchEnquiry({ status: 'Closed' }, 'Marked as irrelevant', 'info') },
     { label: 'Mark as Duplicate', icon: Copy, onClick: () => patchEnquiry({ status: 'Closed' }, 'Marked as duplicate', 'info') },
     { label: `Open CRM lead ${enq.crmLead}`, icon: ExternalLink, onClick: () => navigate('/leads'), hidden: enq.crmLead === '—' },

@@ -7,8 +7,6 @@ import Dashboard from './pages/Dashboard'
 import AIAssistant from './pages/AIAssistant'
 import Customers from './pages/Customers'
 import Leads from './pages/Leads'
-import Projects from './pages/Projects'
-import ConsultantApproval from './pages/ConsultantApproval'
 import SalesPipeline from './pages/SalesPipeline'
 import LeadDetail from './pages/LeadDetail'
 import SalesEnquiry from './pages/SalesEnquiry'
@@ -20,9 +18,7 @@ import Salespersons from './pages/Salespersons'
 import RoutingRules from './pages/RoutingRules'
 import ItemMaster from './pages/ItemMaster'
 import QuotationBuilder from './pages/QuotationBuilder'
-import PurchaseEnquiry from './pages/PurchaseEnquiry'
-import Quotations from './pages/Quotations'
-import Orders from './pages/Orders'
+import EmailCompose from './pages/EmailCompose'
 import Employees from './pages/Employees'
 import SalesForce from './pages/SalesForce'
 import TargetManagement from './pages/TargetManagement'
@@ -65,8 +61,6 @@ function Shell() {
           <Route path="/ai-assistant" element={<AIAssistant />} />
           <Route path="/customers" element={<Customers />} />
           <Route path="/leads" element={<Leads />} />
-          <Route path="/projects" element={<Projects />} />
-          <Route path="/consultant-approval" element={<ConsultantApproval />} />
           <Route path="/inbox" element={<Inbox />} />
           <Route path="/approvals" element={<Approvals />} />
           <Route path="/accounts" element={<Accounts />} />
@@ -77,11 +71,9 @@ function Shell() {
           <Route path="/sales-pipeline/:id" element={<LeadDetail />} />
           <Route path="/sales-enquiry" element={<SalesEnquiry />} />
           <Route path="/sales-enquiry/:id" element={<EnquiryDetail />} />
+          <Route path="/sales-enquiry/:id/email/:kind" element={<EmailCompose />} />
           <Route path="/item-master" element={<ItemMaster />} />
           <Route path="/quotation/new/:id" element={<QuotationBuilder />} />
-          <Route path="/purchase-enquiry" element={<PurchaseEnquiry />} />
-          <Route path="/quotations" element={<Quotations />} />
-          <Route path="/orders" element={<Orders />} />
           <Route path="/employees" element={<Employees />} />
           <Route path="/sales-force" element={<SalesForce />} />
           <Route path="/target-management" element={<TargetManagement />} />
