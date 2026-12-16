@@ -17,6 +17,7 @@ import {
   MessageSquare,
   BarChart3,
   BellRing,
+  Boxes,
   Settings,
   type LucideIcon,
 } from 'lucide-react'
@@ -50,7 +51,8 @@ export const navItems: NavItem[] = [
   { label: 'Quotation', to: '/quotations', icon: FileText },
   { label: 'Orders', to: '/orders', icon: PackageCheck },
 
-  { label: 'Salespersons', to: '/salespersons', icon: Users2, section: 'Configuration' },
+  { label: 'Item Master', to: '/item-master', icon: Boxes, section: 'Configuration' },
+  { label: 'Salespersons', to: '/salespersons', icon: Users2 },
   { label: 'Routing Rules', to: '/routing', icon: Route },
   { label: 'Email Templates', to: '/communication', icon: MessageSquare },
   { label: 'Target Management', to: '/target-management', icon: Target },

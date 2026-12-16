@@ -18,6 +18,8 @@ import Approvals from './pages/Approvals'
 import Accounts from './pages/Accounts'
 import Salespersons from './pages/Salespersons'
 import RoutingRules from './pages/RoutingRules'
+import ItemMaster from './pages/ItemMaster'
+import QuotationBuilder from './pages/QuotationBuilder'
 import PurchaseEnquiry from './pages/PurchaseEnquiry'
 import Quotations from './pages/Quotations'
 import Orders from './pages/Orders'
@@ -75,6 +77,8 @@ function Shell() {
           <Route path="/sales-pipeline/:id" element={<LeadDetail />} />
           <Route path="/sales-enquiry" element={<SalesEnquiry />} />
           <Route path="/sales-enquiry/:id" element={<EnquiryDetail />} />
+          <Route path="/item-master" element={<ItemMaster />} />
+          <Route path="/quotation/new/:id" element={<QuotationBuilder />} />
           <Route path="/purchase-enquiry" element={<PurchaseEnquiry />} />
           <Route path="/quotations" element={<Quotations />} />
           <Route path="/orders" element={<Orders />} />

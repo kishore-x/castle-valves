@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowLeft, CheckCircle2, UserCog, Mail, FileQuestion, Ban, Copy, ExternalLink, PencilRuler,
-  Clock, Inbox, Flag, CircleDot, Send,
+  Clock, Inbox, Flag, CircleDot, Send, FileText,
 } from 'lucide-react'
 import { getEnquiry, salesTeam, communications, customers, CURRENT_USER, updateRecord, createRecord, type Enquiry, type CommMessage, type Customer } from '../data'
 import { Labeled } from './Customers'
@@ -80,7 +80,8 @@ export default function EnquiryDetail() {
   }
 
   const actions = [
-    { label: 'Approve Enquiry', icon: CheckCircle2, primary: true, onClick: () => patchEnquiry({ status: 'In Progress', assigned: true }, 'Enquiry approved') },
+    { label: 'Prepare Quotation', icon: FileText, primary: true, onClick: () => navigate(`/quotation/new/${enq.id}`) },
+    { label: 'Approve Enquiry', icon: CheckCircle2, onClick: () => patchEnquiry({ status: 'In Progress', assigned: true }, 'Enquiry approved') },
     { label: 'Reassign Salesperson', icon: UserCog, onClick: () => setReassignOpen(true) },
     { label: 'Generate Acknowledgement', icon: Mail, onClick: () => logComm('Enquiry acknowledgement drafted', 'Acknowledgement drafted & logged') },
     { label: 'Request Technical Clarification', icon: FileQuestion, onClick: () => logComm('Technical clarification requested', 'Clarification request logged') },
