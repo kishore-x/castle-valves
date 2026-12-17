@@ -1,6 +1,18 @@
 import { useState, type FormEvent } from 'react'
-import { AlertCircle, Loader2, Lock, Mail } from 'lucide-react'
+import { AlertCircle, Loader2, Lock, Mail, Sparkles } from 'lucide-react'
 import { useAuth } from '../auth'
+
+// Beta testing: this is a demo deployment with seeded accounts, not production
+// data, so surfacing the credentials on the login screen is intentional.
+const DEMO_ACCOUNTS = [
+  { label: 'Admin', email: 'admin@castlevalves.in' },
+  { label: 'Sales Manager', email: 'manager@castlevalves.in' },
+  { label: 'Regional Manager', email: 'regional@castlevalves.in' },
+  { label: 'Sales Executive', email: 'exec@castlevalves.in' },
+  { label: 'Accounts', email: 'accounts@castlevalves.in' },
+  { label: 'Operations', email: 'ops@castlevalves.in' },
+]
+const DEMO_PASSWORD = 'castle123'
 
 export default function Login() {
   const { signIn } = useAuth()
@@ -8,6 +20,12 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+
+  function fillDemo(demoEmail: string) {
+    setEmail(demoEmail)
+    setPassword(DEMO_PASSWORD)
+    setError(null)
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -90,6 +108,27 @@ export default function Login() {
               {busy ? <><Loader2 size={16} className="animate-spin" /> Signing in…</> : 'Sign in'}
             </button>
           </form>
+
+          <div className="mt-6 rounded-lg border border-hair bg-[#f7f8fa] px-4 py-3.5">
+            <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ink-soft">
+              <Sparkles size={13} className="text-navy-800" /> Beta demo — click a role to autofill
+            </p>
+            <div className="mt-2.5 grid grid-cols-2 gap-1.5">
+              {DEMO_ACCOUNTS.map((a) => (
+                <button
+                  key={a.email}
+                  type="button"
+                  onClick={() => fillDemo(a.email)}
+                  className="text-left rounded-md border border-hair bg-white px-2.5 py-1.5 text-[12px] font-medium text-ink hover:border-navy-800/40 hover:bg-navy-800/5 transition-colors"
+                >
+                  {a.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2.5 text-[11.5px] text-ink-soft">
+              Password for every demo account: <code className="font-mono font-semibold text-ink">{DEMO_PASSWORD}</code>
+            </p>
+          </div>
         </div>
       </div>
     </div>
